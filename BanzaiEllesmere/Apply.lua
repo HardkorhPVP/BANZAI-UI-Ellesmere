@@ -57,6 +57,7 @@ function Apply.Env()
 		cooldownBars = E.CooldownBars(),
 		buffTable = select(1, E.Read('uf', { 'playerAuraBars', 'defaultBuffs' })) ~= nil,
 		partySync = select(1, E.Read('rf', { 'partySyncSections' })) ~= nil,
+		borderGradient = E.NativeBorderGradient(),
 		rbCastEnabled = rbCast ~= false,
 		-- BANZAI unit -> EllesmereUI unit (the composition is written in EllesmereUI's units)
 		k = E.UIScale() and (Theme.DESIGN_SCALE / E.UIScale()) or nil,

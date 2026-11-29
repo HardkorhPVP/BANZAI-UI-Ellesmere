@@ -31,7 +31,7 @@ work. BANZAI changes none of its files.
 
 | Addon | |
 |---|---|
-| **EllesmereUI** | required |
+| **EllesmereUI** (official release 9.9.6 or newer) | required |
 | Details! | optional, recommended (the DAMAGE / HEALING meters) |
 | BanzaiSland | optional, recommended (the top-centre island and launcher) |
 

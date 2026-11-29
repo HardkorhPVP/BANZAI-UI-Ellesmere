@@ -23,7 +23,7 @@ ns.B = B
 _G.BanzaiEllesmere = B
 
 B.ADDON = ADDON
-B.VERSION = '1.0.0'
+B.VERSION = '1.0.1'
 B.PRODUCT = 'BANZAI UI - EllesmereUI edition'
 B.NAME = 'BANZAI Ellesmere'
 B.CHANNEL = string.find(B.VERSION, '-dev', 1, true) and 'PRIVATE PROOF' or (string.find(B.VERSION, '-RC', 1, true) and 'RELEASE CANDIDATE' or 'release')

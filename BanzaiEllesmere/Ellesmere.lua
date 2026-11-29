@@ -303,6 +303,13 @@ function E.UnitFrame(unit)
 	return frame, Part('Health'), Part('Power'), Part('Castbar')
 end
 
+-- Does this EllesmereUI draw a gradient border on Player / Target / Focus itself? The capability came after the
+-- 9.9.6 release, together with its public painter (EllesmereUI.GetBorderGradientPainter): a saved setting says
+-- nothing (a profile keeps the keys an earlier build wrote), the function does.
+function E.NativeBorderGradient()
+	return E.Has('GetBorderGradientPainter')
+end
+
 -- A group member's secure button, through EllesmereUI's own public lookup (EllesmereUI.GetUnitFrame: the party
 -- first, then the raid). nil without Raid & Party Frames, or while that unit has no visible button.
 function E.GroupFrame(unit)

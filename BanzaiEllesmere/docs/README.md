@@ -17,9 +17,11 @@ Do not run ElvUI and EllesmereUI together, and do not enable both BANZAI edition
 
 | Addon | | Notes |
 |---|---|---|
-| **EllesmereUI** | required | The framework. Not included. BANZAI changes none of its files. |
+| **EllesmereUI** | required | The framework: the official release **9.9.6 or newer**. Not included. BANZAI changes none of its files. |
 | Details! | optional, recommended | The DAMAGE / HEALING meters. Without it, EllesmereUI's own meter stands in the DAMAGE frame. |
 | BanzaiSland | optional, recommended | The top-centre island; its launcher opens BANZAI's settings. |
+
+No custom or unreleased EllesmereUI build is needed. Where EllesmereUI has a gradient border of its own on Player, Target and Focus (builds newer than 9.9.6), BANZAI uses it; on 9.9.6 BANZAI draws the same lime-to-purple border itself.
 
 Nothing else is needed. ElvUI, Eltruism, JiberishMedia, JiberishIcons, mMediaTag, Baganator and
 MinimapButtonButton are **not** used by this edition.

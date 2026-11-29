@@ -1,5 +1,11 @@
 # BANZAI UI - EllesmereUI edition: changes
 
+## 1.0.1
+
+- Works with the official EllesmereUI 9.9.6 release: where EllesmereUI has no gradient border of its own on
+  Player, Target and Focus, BANZAI draws the same lime-to-purple border itself. On a newer EllesmereUI that has
+  one, EllesmereUI's own is used.
+
 ## 1.0.0
 
 The first release of BANZAI UI on EllesmereUI.
@@ -27,6 +33,9 @@ The first release of BANZAI UI on EllesmereUI.
 - **Settings** in BANZAI's own grouping: appearance, unit frames, action bars, cooldown bars, panels, fonts
   (ten display fonts, all inside BANZAI), preview, AFK screen, sync.
 - **Sync**: your BANZAI choices as a master set and as a transfer text, with preview and roll back.
+
+Works with the official EllesmereUI 9.9.6 release and newer: the gradient border on Player, Target and Focus is
+EllesmereUI's own where it has one, and BANZAI's own where it has none.
 
 Not part of this edition: window skins and the tooltip skin (EllesmereUI's own), ElvUI's role layouts, and
 BANZAI arena enemy frames with trinket circles (EllesmereUI has none: the game's own are used).

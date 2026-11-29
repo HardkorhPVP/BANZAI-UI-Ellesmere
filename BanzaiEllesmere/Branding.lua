@@ -163,6 +163,75 @@ end
 Presentation.Register(logoSurface)
 
 ---------------------------------------------------------------------------
+-- The unit frame border: BANZAI's own gradient where EllesmereUI has none
+---------------------------------------------------------------------------
+-- EllesmereUI 9.9.6 draws a one-colour border on its unit frames; later builds have a gradient border of their
+-- own (E.NativeBorderGradient). With the native one BANZAI draws nothing here. Without it BANZAI lays the same
+-- border - the border style's two colours, left to right, as many screen pixels thick as EllesmereUI's own
+-- border - over the edge of Player, Target and Focus: four strips on a mouse-disabled frame of BANZAI's own.
+Branding.BORDER_UNITS = { 'player', 'target', 'focus' }
+local borderOf = {} -- [EllesmereUI's unit frame] = BANZAI's border holder on it
+
+function Branding.Borders() return borderOf end
+
+local borderSurface = { id = 'unitBorder', label = 'Unit frame border (BANZAI\'s gradient where EllesmereUI has none)', flag = 'unitFrames' }
+function borderSurface.Build() end
+function borderSurface.Layout(ctx)
+	local style = Theme.BORDERS[ctx.intent.panelBorder] or Theme.BORDERS[Theme.BORDER_DEFAULT]
+	if E.NativeBorderGradient() or style.class then
+		borderSurface.Hide()
+		return 'SHOWN', E.NativeBorderGradient() and 'EllesmereUI\'s own gradient border' or 'class-coloured border (EllesmereUI\'s own)'
+	end
+	local from, to = style.from, style.to
+	if Theme.Reversed() then from, to = to, from end
+	from, to = Theme.Intense(from), Theme.Intense(to)
+	local n = 0
+	for _, unit in ipairs(Branding.BORDER_UNITS) do
+		local frame = E.UnitFrame(unit)
+		if frame then
+			local holder = borderOf[frame]
+			if not holder then
+				holder = CreateFrame('Frame', nil, frame)
+				holder:SetAllPoints(frame)
+				holder:EnableMouse(false)
+				holder.banzaiDecoration = true
+				holder.edges = {}
+				for i = 1, 4 do
+					local t = holder:CreateTexture(nil, 'OVERLAY')
+					t:SetTexture(Theme.WHITE)
+					holder.edges[i] = t
+				end
+				borderOf[frame] = holder
+			end
+			holder:SetFrameLevel(((frame.GetFrameLevel and frame:GetFrameLevel()) or 1) + 25)
+			-- EllesmereUI's border is "border size" screen pixels thick (1 by default); the Border scale applies
+			local size = E.Read('uf', { unit, 'borderSize' })
+			if type(size) ~= 'number' then size = 1 end
+			local px = math.max(1, math.floor(size * (ctx.intent.borderScale or 1) + 0.5))
+			local thick = px / Theme.PixelScale(holder)
+			holder.px = px
+			local top, bottom, left, right = holder.edges[1], holder.edges[2], holder.edges[3], holder.edges[4]
+			top:ClearAllPoints() top:SetPoint('TOPLEFT', holder, 'TOPLEFT', 0, 0) top:SetPoint('TOPRIGHT', holder, 'TOPRIGHT', 0, 0) top:SetHeight(thick)
+			bottom:ClearAllPoints() bottom:SetPoint('BOTTOMLEFT', holder, 'BOTTOMLEFT', 0, 0) bottom:SetPoint('BOTTOMRIGHT', holder, 'BOTTOMRIGHT', 0, 0) bottom:SetHeight(thick)
+			left:ClearAllPoints() left:SetPoint('TOPLEFT', holder, 'TOPLEFT', 0, 0) left:SetPoint('BOTTOMLEFT', holder, 'BOTTOMLEFT', 0, 0) left:SetWidth(thick)
+			right:ClearAllPoints() right:SetPoint('TOPRIGHT', holder, 'TOPRIGHT', 0, 0) right:SetPoint('BOTTOMRIGHT', holder, 'BOTTOMRIGHT', 0, 0) right:SetWidth(thick)
+			Theme.Gradient(top, 'HORIZONTAL', from, to, 1, 1)
+			Theme.Gradient(bottom, 'HORIZONTAL', from, to, 1, 1)
+			Theme.Gradient(left, 'HORIZONTAL', from, from, 1, 1)
+			Theme.Gradient(right, 'HORIZONTAL', to, to, 1, 1)
+			holder:Show()
+			n = n + 1
+		end
+	end
+	if n == 0 then return 'WAITING', 'no unit frame yet' end
+	return 'SHOWN', 'BANZAI\'s own gradient border on ' .. n .. ' frames (this EllesmereUI has none)'
+end
+function borderSurface.Hide()
+	for _, holder in pairs(borderOf) do holder:Hide() end
+end
+Presentation.Register(borderSurface)
+
+---------------------------------------------------------------------------
 -- Identity circles (and the BANZAI SPLIT party style)
 ---------------------------------------------------------------------------
 Branding.CIRCLE = { size = 27, gap = 4, party = 32 } -- BANZAI UI 1.5.3: Identity.SIZE / GAP, Split.PARTY.circle

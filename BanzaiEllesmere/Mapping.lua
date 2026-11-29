@@ -223,7 +223,7 @@ end
 
 -- env: { weaveOK, fontOK, locale, k (BANZAI unit -> EllesmereUI unit; nil: no layout can be written),
 --        details (Details is loaded), rbCastEnabled, cooldownBars = { [key] = index }, buffTable (the buff bar's
---        own settings table exists), partySync (the party's own section table exists), modules = { uf, rf, rb, ab, chat, dm, qt, mm, cdm = boolean } }
+--        own settings table exists), borderGradient (false: this EllesmereUI draws no gradient border), partySync (the party's own section table exists), modules = { uf, rf, rb, ab, chat, dm, qt, mm, cdm = boolean } }
 function Mapping.Build(intent, env)
 	env = env or {}
 	local modules = env.modules or {}
@@ -279,6 +279,7 @@ function Mapping.Build(intent, env)
 	if intent.gradient == 'REVERSE' then borderFrom, borderTo = borderTo, borderFrom end
 	-- Health number size: 20 is BANZAI's own size
 	local healthScale = (intent.healthSize or 20) / 20
+	local nativeGradient = env.borderGradient ~= false
 	local lift = Mapping.BarLift(intent)
 	-- the unit frame layout: BANZAI SPLIT or BANZAI CLASSIC (anything else reads as the default)
 	local classic = intent.frameStyle == 'CLASSIC'
@@ -299,13 +300,17 @@ function Mapping.Build(intent, env)
 			-- the BANZAI border
 			if border.class then
 				W('uf', { unit, 'borderClassColored' }, true)
-				W('uf', { unit, 'borderGradientEnabled' }, false)
+				if nativeGradient then W('uf', { unit, 'borderGradientEnabled' }, false) end
 			else
 				W('uf', { unit, 'borderClassColored' }, false)
-				W('uf', { unit, 'borderGradientEnabled' }, true)
-				W('uf', { unit, 'borderGradientDir' }, 'HORIZONTAL')
 				W('uf', { unit, 'borderColor' }, RGB(Strong(borderFrom)))
-				W('uf', { unit, 'borderGradientColor' }, RGB(Strong(borderTo)))
+				-- the gradient: EllesmereUI's own where it has one (an optional native enhancement, newer than 9.9.6);
+				-- otherwise BANZAI draws the same border itself (Branding.lua) over this one-colour border
+				if nativeGradient then
+					W('uf', { unit, 'borderGradientEnabled' }, true)
+					W('uf', { unit, 'borderGradientDir' }, 'HORIZONTAL')
+					W('uf', { unit, 'borderGradientColor' }, RGB(Strong(borderTo)))
+				end
 			end
 		end
 		-- (a face that cannot draw numbers stays on BANZAI's own titles and names: EllesmereUI's unit texts are values)
