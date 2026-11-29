@@ -1,0 +1,37 @@
+## Interface: 120105, 120100, 120007, 120005, 120001, 120000
+## Title: |cff9cff4dBANZAI UI|r - EllesmereUI
+## Notes: BANZAI UI, EllesmereUI edition: the BANZAI composition, bamboo chassis, BANZAI Weave, Shojumaru, identity art, Cast History and the bottom strip over EllesmereUI's own secure frames, in a profile of its own. Apply BANZAI / Restore Pre-Banzai: /banzai. Requires EllesmereUI; changes no EllesmereUI file. Do not run together with ElvUI or BANZAI UI for ElvUI.
+## Author: HARDKORH
+## Version: 1.0.0
+## X-Website: https://github.com/HardkorhPVP/BANZAI-UI-Ellesmere
+## IconTexture: Interface\AddOns\BanzaiEllesmere\media\BanzaiIcon
+## Dependencies: EllesmereUI
+## SavedVariables: BanzaiEllesmereDB
+# No OptionalDeps on purpose: with only EllesmereUI as a dependency this addon loads right after the
+# EllesmereUI core and BEFORE its modules (B sorts before E), so the BANZAI bar textures and Shojumaru are
+# in LibSharedMedia when the Unit Frames module first resolves its texture and font by name.
+
+Core.lua
+Theme.lua
+Intent.lua
+Media.lua
+Ellesmere.lua
+Preflight.lua
+Mapping.lua
+Apply.lua
+Chassis.lua
+Weave.lua
+Presentation.lua
+UnitArt.lua
+Panels.lua
+InfoBar.lua
+Collector.lua
+CastHistory.lua
+Branding.lua
+Cooldowns.lua
+Preview.lua
+AFK.lua
+Island.lua
+Sync.lua
+Options.lua
+Commands.lua
