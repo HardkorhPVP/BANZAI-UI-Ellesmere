@@ -126,7 +126,7 @@ Mapping.CLASSIC = {
 	cast = { width = 250, height = 18, center = 272 },
 	text = { value = 17, percent = 11, small = 11, castName = 12, castTime = 11 },
 }
-Mapping.FRAME_STYLE_DEFAULT = 'SPLIT'
+Mapping.FRAME_STYLE_DEFAULT = 'SHOTOKANSPLIT' -- 1.1.0
 -- The Classic geometry of a unit for an intent (BANZAI UI 1.5.3): "Player / Target / Focus / ToT width" is a share
 -- of the full BANZAI width (the table above is the 50 % share) and a frame keeps its inner end; "Target-of-Target
 -- size" sizes that frame about its inner end; Height and Distance from the screen edges move them.
@@ -156,6 +156,7 @@ end
 function Mapping.BarLift(intent)
 	return ((type(intent) == 'table' and intent.barHeight) or Mapping.DESIGN.bar) - Mapping.DESIGN.bar
 end
+Mapping.SHOTOKAN_SLOT = 12 -- Shotokan with the resource bar style Normal: the height of EllesmereUI's power bar in the resource slot
 Mapping.CAST_INNER = 1.1 -- the cast bar's interior starts this many stalks inside its outline
 -- EllesmereUI's detached power bar hangs 15 of its own units from the health bar before powerY is added
 Mapping.DETACH_GAP = 15
@@ -180,6 +181,10 @@ Mapping.LAYOUT = {
 	-- (the chassis is 10.5 units deep), with 2 units of air
 	minimap = { size = 185, x = -21, y = -48, rows = 12.5 },
 	buffs = { x = 30, y = -30, size = 25, perRow = 10, rows = 2, spacing = 6, rowGap = 10 },
+	-- 1.1.0-dev6 the tracker under BANZAI's minimap: right - its right edge from the map's (EllesmereUI's background
+	-- and BANZAI's glass reach on to the bamboo's outer edge); below - its top under the map's lower edge (the bamboo,
+	-- EllesmereUI's rows of minimap buttons, the OBJECTIVES header)
+	objectives = { right = -6, below = 75 },
 	meter = { width = 224.655, height = 128, gap = 15, right = -29.995, bottom = 42 },
 }
 Mapping.UNIT_ORDER = { 'focus', 'pet', 'targettarget', 'boss' }
@@ -210,6 +215,7 @@ Mapping.ANCHORED = {
 	minimapPanel = { 'EBS_Minimap' },
 	buffsPanel = { 'PAB_Buffs' },
 	meterPanel = { 'EDM_Win1' },
+	objectivesPanel = { 'EQT_Tracker' },
 }
 -- ... and whose width BANZAI sets itself
 Mapping.MATCHED = { castBars = { 'targetCastbar', 'ERB_CastBar' }, classResource = { 'ERB_ClassResource' } }
@@ -222,7 +228,7 @@ function Mapping.CastGeometry(def)
 end
 
 -- env: { weaveOK, fontOK, locale, k (BANZAI unit -> EllesmereUI unit; nil: no layout can be written),
---        details (Details is loaded), rbCastEnabled, cooldownBars = { [key] = index }, buffTable (the buff bar's
+--        details (Details is loaded), rbCastEnabled, resourceCustom (BANZAI draws this character's class resource itself), splitHealthOnly (option C: the split Player frame is health only), cooldownBars = { [key] = index }, buffTable (the buff bar's
 --        own settings table exists), borderGradient (false: this EllesmereUI draws no gradient border), partySync (the party's own section table exists), modules = { uf, rf, rb, ab, chat, dm, qt, mm, cdm = boolean } }
 function Mapping.Build(intent, env)
 	env = env or {}
@@ -283,6 +289,7 @@ function Mapping.Build(intent, env)
 	local lift = Mapping.BarLift(intent)
 	-- the unit frame layout: BANZAI SPLIT or BANZAI CLASSIC (anything else reads as the default)
 	local classic = intent.frameStyle == 'CLASSIC'
+	local shotokan = (not classic and Theme.IsShotokan(intent.frameStyle) and type(env.shotokan) == 'table') and env.shotokan or nil
 	local TX = classic and Mapping.CLASSIC.text or Mapping.TEXT
 
 	if intent.unitFrames and modules.uf then
@@ -359,17 +366,42 @@ function Mapping.Build(intent, env)
 		-- BANZAI SPLIT: Player and Target
 		for _, unit in ipairs(Mapping.SPLIT_ORDER) do
 			local def = Mapping.SplitDef(unit, intent)
+			-- 1.1.0-dev4 SHOTOKAN (the Player only): BANZAI's own block shows health and its texts; EllesmereUI's frame
+			-- stands under the health bar's trough (clicks), its own texts off
+			local sk = (unit == 'player') and shotokan or nil
 			-- the health value above the bar's outer end, the percent above its inner end
-			W('uf', { unit, 'leftTextContent' }, intent.healthText and 'curhpshort' or 'none')
-			W('uf', { unit, 'rightTextContent' }, (intent.healthText and intent.healthPercent) and 'perhp' or 'none')
+			W('uf', { unit, 'leftTextContent' }, (intent.healthText and not sk) and 'curhpshort' or 'none')
+			W('uf', { unit, 'rightTextContent' }, (intent.healthText and intent.healthPercent and not sk) and 'perhp' or 'none')
 			W('uf', { unit, 'leftTextSize' }, Size(def.value * healthScale))
 			W('uf', { unit, 'rightTextSize' }, Size(def.percent))
 			-- the resource in the class colour, its value above its outer end
 			W('uf', { unit, 'powerClassColored' }, true, true)
-			W('uf', { unit, 'powerPercentText' }, intent.powerText and 'right' or 'none')
+			-- (1.1.0-dev3 option C: BANZAI's own bar carries the Player's power and that half shows health - no resource value over it)
+			-- (1.1.0-dev7 Shotokan with BANZAI's bar: EllesmereUI's Player power bar is not drawn, so its value text has no bar
+			-- to stand on - the dev6 live test met that number over the pip frame's lower edge)
+			W('uf', { unit, 'powerPercentText' }, (intent.powerText and not (unit == 'player' and (env.splitHealthOnly or (sk and env.resourceCustom)))) and 'right' or 'none')
 			W('uf', { unit, 'powerTextFormat' }, 'curpp')
 			W('uf', { unit, 'powerPercentSize' }, Size(def.value))
-			if layout then
+			if layout and sk then
+				local h = U(sk.wh)
+				W('uf', { unit, 'frameWidth' }, U(sk.ww))
+				W('uf', { unit, 'healthHeight' }, h)
+				if env.resourceCustom then
+					-- BANZAI's bar owns the power: EllesmereUI's own Player power bar is not drawn
+					W('uf', { unit, 'powerPosition' }, 'none')
+				else
+					-- "Normal": EllesmereUI's own power bar stands in the resource slot, over the emblem (a detached bar:
+					-- its top hangs DETACH_GAP under the health bar's bottom, then powerY up)
+					local slot = Mapping.SHOTOKAN_SLOT * sk.scale
+					W('uf', { unit, 'powerPosition' }, 'detached_bottom')
+					W('uf', { unit, 'powerWidth' }, U(sk.ww))
+					W('uf', { unit, 'powerHeight' }, U(slot))
+					-- (1.1.0-dev9 Shotokan Split: the resource slot is the row's right half - the bar right of the health bar)
+					W('uf', { unit, 'powerX' }, sk.split and P(sk.resX - sk.wx) or 0)
+					W('uf', { unit, 'powerY' }, Mapping.DETACH_GAP + P((sk.resY + slot / 2) - (sk.wy - sk.wh / 2)))
+				end
+				W('uf', { 'positions', unit }, { point = 'CENTER', relPoint = 'CENTER', x = P(sk.wx), y = P(sk.wy) }, true)
+			elseif layout then
 				local w, h = U(def.bar), U(def.height)
 				W('uf', { unit, 'frameWidth' }, w)
 				W('uf', { unit, 'healthHeight' }, h)
@@ -450,8 +482,15 @@ function Mapping.Build(intent, env)
 				Release('castBars')
 				-- EllesmereUI's frame is the bar plus its icon (a square of the bar's height)
 				W('rb', { 'castBar', 'height' }, U(c.interior))
-				W('rb', { 'castBar', 'width' }, U(c.width - 2 * c.inset) - U(c.interior))
-				W('rb', { 'castBar', 'unlockPos' }, Center(player.x, c.center), true)
+				-- (1.1.0-dev5 Shotokan: the cast bar's outline is the health bar's width)
+				W('rb', { 'castBar', 'width' }, U(((shotokan and shotokan.castW) or c.width) - 2 * c.inset) - U(c.interior))
+				-- (1.1.0-dev5 Shotokan and Shotokan Ghost: the cast bar stands in the emblem slot, between the resource bar and
+				-- the health bar; dev4 had it under the block's name line)
+				if shotokan then
+					W('rb', { 'castBar', 'unlockPos' }, { point = 'CENTER', relPoint = 'CENTER', x = P(shotokan.castX or shotokan.x), y = P(shotokan.castY) }, true)
+				else
+					W('rb', { 'castBar', 'unlockPos' }, Center(player.x, c.center), true)
+				end
 			end
 		else
 			W('uf', { 'player', 'showPlayerCastbar' }, true)
@@ -501,8 +540,18 @@ function Mapping.Build(intent, env)
 		W('rb', { 'secondary', 'pipWidth' }, U(c.width))
 		W('rb', { 'secondary', 'pipHeight' }, U(c.height))
 		local pd = Mapping.SplitDef('player', intent)
-		W('rb', { 'secondary', 'unlockPos' }, Center(pd.x + c.cx + (pd.bar - Mapping.SPLIT.player.bar), c.bottom + (pd.y - Mapping.SPLIT.player.y) + c.height / 2), true)
+		if shotokan then
+			-- (Shotokan with the style Normal: EllesmereUI's own class resource on the block's centre line, over the slot)
+			W('rb', { 'secondary', 'unlockPos' }, { point = 'CENTER', relPoint = 'CENTER', x = P(shotokan.resX or shotokan.x), y = P(shotokan.resY + Mapping.SHOTOKAN_SLOT * shotokan.scale + c.height) }, true)
+		else
+			W('rb', { 'secondary', 'unlockPos' }, Center(pd.x + c.cx + (pd.bar - Mapping.SPLIT.player.bar), c.bottom + (pd.y - Mapping.SPLIT.player.y) + c.height / 2), true)
+		end
 	end
+
+	-- 1.1.0 BANZAI custom class resource bar (Resource.lua): while BANZAI draws this character's class resource
+	-- itself, EllesmereUI's own is switched off in BANZAI's profile - one setting, kept in the ledger, so
+	-- "Normal" (or a class / spec without BANZAI art, or a resource the client withholds) gives it back exactly.
+	if env.resourceCustom and modules.rb then W('rb', { 'secondary', 'enabled' }, false) end
 
 	if intent.groupFrames and modules.rf then
 		for _, prefix in ipairs({ '', 'party_' }) do
@@ -666,6 +715,26 @@ function Mapping.Build(intent, env)
 
 	if intent.objectivesPanel and modules.qt then
 		W('qt', { 'questTracker', 'showTopLine' }, false) -- BANZAI's gradient edge is the top line
+		-- 1.1.0-dev6 the tracker's PLACE. BANZAI's profile never said one, so the game's Edit Mode layout placed it: by
+		-- default in the game's right-hand column under its own minimap cluster - which EllesmereUI only makes
+		-- invisible and which is lower on the screen than BANZAI's larger map. A tracker there is tucked behind
+		-- BANZAI's minimap; where it stood depended on the Edit Mode layout of the moment, not on BANZAI. With the
+		-- BANZAI minimap the place is now BANZAI's: EllesmereUI's own "position" (what its Unlock Mode saves),
+		-- which it writes into the active Edit Mode layout and re-asserts after every layout apply.
+		if layout and intent.minimapPanel and modules.mm then
+			local m, o = Mapping.LAYOUT.minimap, Mapping.LAYOUT.objectives
+			Release('objectivesPanel')
+			W('qt', { 'questTracker', 'position' }, { point = 'TOPRIGHT', relPoint = 'TOPRIGHT', x = P(m.x + o.right), y = P(m.y - m.size - o.below) }, true)
+		end
+	end
+
+	-- 1.1.0-dev11 TARGET VISIBILITY, the part EllesmereUI Nameplates does itself (its own settings, on its own plates,
+	-- in and out of combat): the target's plate larger, every other plate fainter while there is a target (the focus
+	-- kept whole), a thicker health bar, enemy players in their class colour. A profile keeps only what differs from
+	-- EllesmereUI's defaults, so every one of these may be absent before BANZAI writes it (optional).
+	if intent.targetFocus and modules.np then
+		local np = Mapping.Nameplates(intent)
+		for _, key in ipairs(Mapping.NAMEPLATE_KEYS) do W('np', { key }, np[key], true) end
 	end
 
 	-- The panel material. Where a BANZAI chassis stands around a panel it carries the material itself (Glass,
@@ -694,7 +763,22 @@ function Mapping.Build(intent, env)
 		end
 	end
 
-	return { writes = writes, skipped = skipped, barTexture = barKey, textureKey = smoothKey, groupTextureKey = groupKey, face = face, fontName = fontName, layout = layout, k = k, frameStyle = classic and 'CLASSIC' or 'SPLIT' }
+	return { writes = writes, skipped = skipped, barTexture = barKey, textureKey = smoothKey, groupTextureKey = groupKey, face = face, fontName = fontName, layout = layout, k = k, frameStyle = classic and 'CLASSIC' or (shotokan and intent.frameStyle or 'SPLIT') }
+end
+
+-- 1.1.0-dev11 BANZAI's target visibility as EllesmereUI Nameplates says it: its scale and its opacity are whole
+-- percents (targetScale 100 - 200, nonTargetAlpha 0 - 100: 100 is its "off"), its health bar's height a whole number.
+Mapping.NAMEPLATE_KEYS = { 'targetScale', 'nonTargetAlpha', 'nonTargetKeepFocus', 'healthBarHeight', 'enemyPlayerEnemyColor' }
+function Mapping.Nameplates(intent)
+	local L = Theme.LIMITS
+	local function In(value, limit) return math.max(limit[1], math.min(limit[2], (type(value) == 'number' and value == value) and value or limit[3])) end
+	return {
+		targetScale = math.floor(In(intent.targetScale, L.targetScale) * 100 + 0.5),
+		nonTargetAlpha = math.floor(In(intent.nonTargetAlpha, L.nonTargetAlpha) * 100 + 0.5),
+		nonTargetKeepFocus = true,      -- the focus is never faded: it has its own highlight
+		healthBarHeight = math.floor(In(intent.plateHeight, L.plateHeight) + 0.5),
+		enemyPlayerEnemyColor = false,  -- enemy players in their class colour, not one enemy colour
+	}
 end
 
 function Mapping.PathText(entry)

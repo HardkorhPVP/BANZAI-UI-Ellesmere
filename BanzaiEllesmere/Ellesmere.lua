@@ -30,11 +30,12 @@ E.FOLDERS = {
 	core = 'EllesmereUI', uf = 'EllesmereUIUnitFrames', rf = 'EllesmereUIRaidFrames', rb = 'EllesmereUIResourceBars',
 	chat = 'EllesmereUIChat', dm = 'EllesmereUIDamageMeters', qt = 'EllesmereUIQuestTracker',
 	ab = 'EllesmereUIActionBars', mm = 'EllesmereUIMinimap', cdm = 'EllesmereUICooldownManager',
+	np = 'EllesmereUINameplates', -- 1.1.0-dev11: the target's scale, the other plates' opacity, the health bar's height
 }
 E.TESTED = { version = '9.9.6', major = 9, commit = '2830965a2f6bc81517df37aac27f6fb4860b88be' }
 -- the functions Apply BANZAI / Restore Pre-Banzai cannot work without
 E.REQUIRED_FUNCTIONS = { 'GetActiveProfileName', 'GetProfileList', 'SaveCurrentAsProfile', 'SwitchProfile', 'GetFontsDB', 'InvalidateFontCache' }
-E.OPTIONAL_FUNCTIONS = { 'DeleteProfile', 'RegisterPlugin', 'OpenPlugin', 'GetFontPath' }
+E.OPTIONAL_FUNCTIONS = { 'DeleteProfile', 'RegisterPlugin', 'OpenPlugin', 'GetFontPath', 'RegisterUnlockElements', 'MakeUnlockElement', 'GetMaelstromWeapon', 'RegisterUnlockModeListener' }
 
 function E.Global()
 	local eui = _G.EllesmereUI
@@ -321,14 +322,25 @@ function E.GroupFrame(unit)
 	return frame
 end
 
--- EllesmereUI's own nameplate of a unit and its health bar: the plate it parents to the game's nameplate
--- (EllesmereUINameplates publishes its plates as EllesmereNameplates_NS.plates). nil when that unit has none.
-function E.Nameplate(unit)
+-- 1.1.0-dev13 the game's own nameplate of a unit (C_NamePlate.GetNamePlateForUnit), or nil and why: 'unavailable'
+-- (no C_NamePlate), 'refused' (the call failed), 'none' (no plate on the screen for that unit), 'forbidden' (the
+-- client keeps that plate from addons)
+function E.GameNameplate(unit)
 	local names = _G.C_NamePlate
-	local module = _G.EllesmereNameplates_NS
-	if not (names and names.GetNamePlateForUnit and type(module) == 'table' and type(module.plates) == 'table') then return nil end
+	if not (names and type(names.GetNamePlateForUnit) == 'function') then return nil, 'unavailable' end
 	local ok, base = pcall(names.GetNamePlateForUnit, unit)
-	if not ok or type(base) ~= 'table' then return nil end
+	if not ok then return nil, 'refused' end
+	if type(base) ~= 'table' or type(base.GetObjectType) ~= 'function' then return nil, 'none' end
+	if base.IsForbidden and base:IsForbidden() then return nil, 'forbidden' end
+	return base
+end
+
+-- EllesmereUI's own plate on one of the game's nameplates and its health bar (EllesmereUINameplates publishes its
+-- plates as EllesmereNameplates_NS.plates, each with .nameplate = the game's nameplate it stands on). nil: none -
+-- EllesmereUI Nameplates is not loaded, or it has not taken that nameplate over (the game draws its own there).
+function E.EllesmerePlateOn(base)
+	local module = _G.EllesmereNameplates_NS
+	if not (type(base) == 'table' and type(module) == 'table' and type(module.plates) == 'table') then return nil end
 	for _, plate in pairs(module.plates) do
 		if type(plate) == 'table' and plate.nameplate == base and type(plate.GetObjectType) == 'function' and not (plate.IsForbidden and plate:IsForbidden()) then
 			local health = plate.health
@@ -337,6 +349,35 @@ function E.Nameplate(unit)
 		end
 	end
 	return nil
+end
+
+-- EllesmereUI's own nameplate of a unit and its health bar: the plate it parents to the game's nameplate. nil when
+-- that unit has none.
+function E.Nameplate(unit)
+	local base = E.GameNameplate(unit)
+	if not base then return nil end
+	return E.EllesmerePlateOn(base)
+end
+
+-- 1.1.0-dev13 what EllesmereUI Nameplates says of itself, read only: loaded, how many enemy plates of its own stand
+-- now, and the target scale / other plates' opacity it works with (its own public functions and cached values -
+-- they come from the ACTIVE EllesmereUI profile).
+function E.NameplateFacts()
+	local module = _G.EllesmereNameplates_NS
+	local facts = { loaded = type(module) == 'table', plates = 0 }
+	if not facts.loaded then return facts end
+	if type(module.plates) == 'table' then
+		for _ in pairs(module.plates) do facts.plates = facts.plates + 1 end
+	end
+	local function Number(fn)
+		if type(fn) ~= 'function' then return nil end
+		local ok, value = pcall(fn)
+		return (ok and type(value) == 'number') and value or nil
+	end
+	facts.targetScale = Number(module.GetTargetScale)            -- a percent (100 = off)
+	facts.healthBarHeight = Number(module.GetHealthBarHeight)
+	facts.nonTargetAlpha = type(module._ntAlpha) == 'number' and module._ntAlpha or nil -- 0..1 (1 = off)
+	return facts
 end
 
 -- an action button of one of the two main bars: EABButton<slot>
@@ -373,6 +414,41 @@ function E.UIScale()
 	local scale = parent and parent.GetEffectiveScale and parent:GetEffectiveScale()
 	if type(scale) ~= 'number' or scale <= 0 then return nil end
 	return scale
+end
+
+-- 1.1.0 EllesmereUI's Unlock Mode: a mover for a frame of BANZAI's own (EUI_UnlockMode.lua:
+-- EllesmereUI:RegisterUnlockElements(elements, folder), the element made whole by EllesmereUI.MakeUnlockElement).
+-- false when this EllesmereUI has no Unlock Mode: the frame then keeps the place BANZAI gave it.
+function E.RegisterMover(element)
+	local eui = E.Global()
+	if not (eui and type(eui.RegisterUnlockElements) == 'function') then return false end
+	local made = element
+	if type(eui.MakeUnlockElement) == 'function' then
+		local ok, result = pcall(eui.MakeUnlockElement, element)
+		if ok and type(result) == 'table' then made = result end
+	end
+	return (pcall(eui.RegisterUnlockElements, eui, { made }, ns.B.ADDON)) and true or false
+end
+
+-- 1.1.0-dev6 told when an Unlock Mode session ends (EUI_UnlockMode.lua: EllesmereUI:RegisterUnlockModeListener(owner,
+-- listener); the listener is called with true when a session opens and false when it closes). EllesmereUI's own
+-- public registration - nothing is hooked. false when this EllesmereUI has none: the layout events still tell.
+function E.OnUnlockClosed(fn)
+	local eui = E.Global()
+	if not (eui and type(eui.RegisterUnlockModeListener) == 'function') then return false end
+	return (pcall(eui.RegisterUnlockModeListener, eui, ns.B.ADDON, function(active)
+		if not active then pcall(fn) end
+	end)) and true or false
+end
+
+-- 1.1.0 Enhancement's Maelstrom Weapon stacks as EllesmereUI reads them (EllesmereUI.GetMaelstromWeapon: current,
+-- maximum): an optional native enhancement - nil without it, and BANZAI then reads the buff itself (Resource.lua).
+function E.MaelstromWeapon()
+	local eui = E.Global()
+	if not (eui and type(eui.GetMaelstromWeapon) == 'function') then return nil end
+	local ok, current, maximum = pcall(eui.GetMaelstromWeapon)
+	if not ok then return nil end
+	return current, maximum
 end
 
 function E.RegisterPlugin(id, spec)

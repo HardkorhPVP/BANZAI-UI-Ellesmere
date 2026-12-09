@@ -52,6 +52,7 @@ function Apply.Env()
 			ab = E.AddOnLoaded(E.FOLDERS.ab) and E.ModuleStore('ab') ~= nil,
 			mm = E.AddOnLoaded(E.FOLDERS.mm) and E.ModuleStore('mm') ~= nil,
 			cdm = E.AddOnLoaded(E.FOLDERS.cdm) and E.ModuleStore('cdm') ~= nil,
+			np = E.AddOnLoaded(E.FOLDERS.np) and E.ModuleStore('np') ~= nil,
 		},
 		-- where the Cooldown Manager keeps each of its bars, and whether the buff bar has its own settings table yet
 		cooldownBars = E.CooldownBars(),
@@ -63,6 +64,11 @@ function Apply.Env()
 		k = E.UIScale() and (Theme.DESIGN_SCALE / E.UIScale()) or nil,
 		-- Details is BANZAI's meter: while it is loaded EllesmereUI's own meter stays hidden
 		details = E.AddOnLoaded('Details'),
+		-- 1.1.0: BANZAI draws this character's class resource itself (style BANZAI custom, a class / spec with art, nothing withheld)
+		resourceCustom = (ns.Resource ~= nil and ns.Resource.WantsCustom()) and true or false,
+		-- 1.1.0-dev3 option C: BANZAI's bar owns the Player's power, the BANZAI SPLIT Player frame is health only
+		splitHealthOnly = (ns.Resource ~= nil and ns.Resource.SplitHealthOnly()) and true or false,
+		shotokan = (ns.Shotokan ~= nil and ns.Shotokan.Active()) and ns.Shotokan.Geometry() or nil, -- 1.1.0-dev4: the Shotokan block's geometry
 	}
 end
 
@@ -96,7 +102,7 @@ end
 Apply.Snapshot = Snapshot
 
 -- Writes a plan into the active profile. Returns the counts and the list of what was left out.
-local function WritePlan(plan, ledger)
+local function WritePlan(plan, ledger, written)
 	local changed, unchanged, skipped = 0, 0, {}
 	for _, entry in ipairs(plan.writes) do
 		local key = Mapping.PathText(entry)
@@ -114,6 +120,7 @@ local function WritePlan(plan, ledger)
 			local ok, err = E.Write(entry.store, entry.path, entry.value)
 			if ok then
 				changed = changed + 1
+				if written then written[#written + 1] = key end -- 1.1.0-dev13 what was written, for the report
 				if not ledger[key] then ledger[key] = { before = B.Copy(before), had = before ~= nil } end
 				ledger[key].after = B.Copy(entry.value)
 				ledger[key].store, ledger[key].path = entry.store, B.Copy(entry.path)
@@ -171,7 +178,7 @@ local function ReleasePlan(plan, ledger, keep)
 	return released
 end
 Apply.ReleasePlan = ReleasePlan
-Apply.MODULES = { 'uf', 'rf', 'rb', 'ab', 'chat', 'dm', 'qt', 'mm', 'cdm' }
+Apply.MODULES = { 'uf', 'rf', 'rb', 'ab', 'chat', 'dm', 'qt', 'mm', 'cdm', 'np' }
 
 -- The name BANZAI's profile takes: BANZAI, unless the user already has a profile of that name that BANZAI
 -- did not make (then "BANZAI 2", ...).
@@ -226,7 +233,8 @@ function Apply.Apply()
 
 	-- the mapping, for the profile that is active now (the BANZAI profile)
 	local plan = Apply.Plan()
-	local changed, unchanged, skipped = WritePlan(plan, state.ledger)
+	local written = {}
+	local changed, unchanged, skipped = WritePlan(plan, state.ledger, written)
 	local whole = Apply.Env()
 	for _, key in ipairs(Apply.MODULES) do whole.modules[key] = true end
 	whole.k = whole.k or 1 -- an unknown UI scale this session does not take the composition back either
@@ -242,6 +250,7 @@ function Apply.Apply()
 	state.reloadPending = (changed > 0 or result.switched) and true or state.reloadPending or false
 
 	result.changed, result.unchanged, result.skipped = changed, unchanged, skipped
+	result.written = written
 	result.total = #plan.writes
 	result.profile, result.baseline = state.banzaiProfile, state.baselineProfile
 	result.barTexture, result.face = plan.barTexture, plan.face
@@ -364,6 +373,7 @@ function Apply.OnLogin()
 	local state = State()
 	state.reloadPending = false -- the interface was just loaded: whatever was pending is built now
 	ns.Presentation.Enable('login') -- on only while BANZAI is applied and its profile is the active one
+	if ns.Resource then ns.Resource.Sync('login') end -- this character's class resource: BANZAI's bar or EllesmereUI's
 	if B.CHANNEL ~= 'release' then
 		B.Print(B.Title() .. ' - /banzai')
 	end

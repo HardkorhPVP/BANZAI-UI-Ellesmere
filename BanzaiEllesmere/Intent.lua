@@ -40,15 +40,15 @@ Intent.DEFAULTS = {
 	minimapPanel = true,              -- the minimap chassis and the zone name
 	objectivesPanel = true,           -- the OBJECTIVES presentation
 	infoBar = true,                   -- the bottom information strip
-	castHistory = true,               -- Cast History
+	castHistory = false,              -- Cast History (1.1.0: off by default - the BANZAI look as its author plays it)
 	classArt = true,                  -- the BANZAI identity hub on Player / Target
 	-- 0.3.0
 	minimapButtons = true,            -- 0.4.0: the BANZAI minimap button collector
 	declutter = true,                 -- what BANZAI UI does not show is hidden in BANZAI's profile: the Cooldown Manager's bars, action bars 3 - 8, the micro / bag / XP / reputation bars
 	-- 1.0.0: the choices of BANZAI UI 1.5.3 (the same names and meanings where the setting is the same one)
-	frameStyle = 'SPLIT',             -- CLASSIC | SPLIT                      the unit frame layout of Player / Target
+	frameStyle = 'SHOTOKANSPLIT',     -- 1.1.0 the default is Shotokan Split; CLASSIC | SPLIT | SHOTOKAN | GHOST | SHOTOKANSPLIT   the unit frame layout of Player / Target (Shotokan: the Player only)
 	classicArtScale = 0.7,            -- BANZAI CLASSIC: the identity art and the bundles, of their 1.5.3 anchor size
-	bambooArt = true,                 -- BANZAI CLASSIC: the tied bamboo bundles on Player / Target
+	bambooArt = false,                -- BANZAI CLASSIC: the tied bamboo bundles on Player / Target (1.1.0: off by default)
 	splitPlayerX = 0, splitPlayerY = 290,   -- BANZAI SPLIT: the Player hub's centre - right of the centre line, above the screen bottom
 	splitTargetX = 0, splitTargetY = 112,   -- ... the Target hub's centre - right of the centre line, below the screen top
 	splitScale = 1,                   -- BANZAI SPLIT: bar length and height
@@ -64,7 +64,7 @@ Intent.DEFAULTS = {
 	abSize = 30, abSpacing = 6,       -- the two main action bars
 	abKeybind = 1, abCount = 1,       -- key binding and count text, of the framework's own size
 	castEntries = 4, castOpacity = 0.9, castScale = 1, -- Cast History
-	barOpacity = 0.72,                -- the bottom strip's glass
+	barOpacity = 0.62,                -- the bottom strip's glass (1.1.0: 0.62)
 	panelTips = true,                 -- the bottom strip's tooltips
 	panelTipsCombat = false,          -- ... in combat too
 	panelTipAnchor = 'ITEM',          -- ITEM | CURSOR
@@ -72,25 +72,25 @@ Intent.DEFAULTS = {
 	buffsRows = '2',                  -- '2' | '3' rows of ten in the BUFFS panel
 	healthPercent = true,             -- the percent part of the health text
 	specNames = true,                 -- the specialisation line on the Player frame
-	unitHeight = 0, unitSpread = 0,   -- BANZAI CLASSIC: Player / Target / Focus / ToT up or down; Player and Target toward (+) or away from the centre
+	unitHeight = 0, unitSpread = 18,  -- (1.1.0: spread 18) BANZAI CLASSIC: Player / Target / Focus / ToT up or down; Player and Target toward (+) or away from the centre
 	castColors = true,                -- BANZAI cast colours: the player's own cast lime, an interruptible cast amber, a protected one steel
 	ringIntensity = 1,                -- the strength of the BANZAI button border
 	buffScale = 1, buffsX = 30, buffsY = 30, -- the BUFFS panel: icon size, the icons' top-left corner from the screen's
 	-- 1.0.0-RC2: every further choice of BANZAI UI 1.5.3 (its names, its values, its limits)
 	gradient = 'FORWARD',             -- FORWARD | REVERSE                    the direction of the horizontal frame gradient
 	intensity = 1,                    -- the colour strength of the frames
-	borderScale = 1,                  -- the bamboo's thickness on BANZAI's panels (1 = 10 units)
+	borderScale = 0.7,                -- the bamboo's thickness on BANZAI's panels (1 = 10 units; 1.1.0: 0.7, the slimmer bamboo)
 	logo = true,                      -- the small BANZAI wordmark at the top centre (out of combat)
 	combatLogo = true,                -- BANZAI CLASSIC: in combat the wordmark between Player and Target, larger, with the tree
 	targetPlate = true,               -- the BANZAI outline on the targeted enemy's nameplate
 	splitTargetPlate = true,          -- BANZAI SPLIT: the identity circle on it
 	splitParty = true,                -- BANZAI SPLIT: the identity circle in the middle of a party member's bar
 	identityCircles = true,           -- small identity circles on Focus, party and player Boss frames
-	detailsStyle = 'CURRENT',         -- CURRENT | COMPACT                    the rows of the Details meters
-	healthSize = 20,                  -- the health number on Player / Target (20: BANZAI's own size)
+	detailsStyle = 'WEAVE',           -- WEAVE | CURRENT | COMPACT            the rows of the Details meters (1.1.0-dev4: BANZAI Weave is the default)
+	healthSize = 19,                  -- the health number on Player / Target (20: BANZAI's own size; 1.1.0: 19 by default)
 	frameWidth = 0.5,                 -- BANZAI CLASSIC: Player / Target / Focus / ToT width, share of the full BANZAI width
 	totScale = 0.72,                  -- the Target-of-Target frame's size
-	barHeight = 32, barCenterSize = 15, barTextSize = 11, -- the bottom strip
+	barHeight = 32, barCenterSize = 22, barTextSize = 14, -- the bottom strip (1.1.0: FPS / MS / time 22, the rest 14)
 	cdBars = true,                    -- BANZAI's own offensive / defensive cooldown bars
 	cdScale = 1, cdOpacity = 1, cdSpread = 335, cdHeight = 54,
 	cdOffensiveCount = 5, cdDefensiveCount = 5,
@@ -98,17 +98,49 @@ Intent.DEFAULTS = {
 	afkModel = true, afkRotate = true, afkTurn = 24, afkOpacity = 0.8, afkBrand = 1,
 	afkName = true, afkSpec = true, afkLevel = true, afkZone = true,
 	previewState = 'NORMAL',          -- the unit frame preview's synthetic state
+	-- 1.1.0: the class resource bar (Resource.lua)
+	resourceStyle = 'CUSTOM',         -- CUSTOM | NORMAL                      BANZAI's own bar art, or the framework's own Resource Bars untouched
+	resourceScale = 1,                -- 0.5 .. 2                             the bar's size
+	resourceCombatOnly = false,       -- hide the bar out of combat
+	ghostOpacity = 0.15,              -- 1.1.0-dev4 Shotokan Ghost: the faded class icon behind the bars (0.05 .. 0.4)
+	conquestWeapon = 0,               -- 1.1.0-dev10 the CONQUEST tooltip: the season's conquest a weapon token needs (the player's own number; 0: none)
+	-- 1.1.0-dev11: the target stands out (Target.lua), the meters start afresh with a match (Match.lua)
+	targetFocus = true,               -- the target's and the focus' highlight on nameplates; the nameplate settings below
+	targetScale = 1.5,                -- 1 .. 2: the target's nameplate
+	nonTargetAlpha = 0.55,            -- 0.2 .. 1: every other nameplate while there is a target (1: not faded)
+	targetGlow = 'RED',               -- WHITE | GOLD | LIME | MAGENTA | CYAN | RED   the ring and the arrow (1.1.0: red by default)
+	targetArrow = true,               -- the arrow above the target's nameplate
+	targetArrowStyle = 'CHEVRON',     -- 1.1.0-dev14 CHEVRON | ARROWHEAD | CLASSIC   the arrow's look (CLASSIC: dev13's block arrow)
+	enemyPlates = true,               -- 1.1.0-dev14 Apply BANZAI turns the game's enemy nameplates on (out of combat): the marker needs them
+	plateHeight = 24,                 -- 12 .. 40: the health bar's height on nameplates
+	arenaHighlight = true,            -- the same ring on the targeted arena enemy frame, the focus' marker on the focus'
+	meterAutoReset = true,            -- a new arena match or round, a battleground, a new instance: the meters start afresh
+	meterExtraWindows = false,        -- false: Details windows 3 and up are closed while BANZAI's meter frame stands
+	playerHealthColor = 'CLASS',      -- 1.1.0-dev12 CLASS | BANZAI: the Player's health fill (Shotokan layouts) - the class colour, or BANZAI pink on every class
+	playerBarFill = 'ART',            -- 1.1.0 ART (the default: the slash sheet over the class-colour health fill and the class art's own painted fill in the resource bar - the look the author plays), WEAVE (the slashes, the resource bar clean - dev15's default), CLEAN (BANZAI Smooth alone in both - dev12 - dev14's default)
+	playerFrameArt = 'CLASS',         -- 1.1.0-dev12 CLASS | NEUTRAL: the spec's frame art wherever a clean bar fits in it, or the neutral BANZAI frame on every class
+	shotokanCast = 'ABOVE',           -- 1.1.0-dev9 Shotokan Split: the cast bar ABOVE the row or BELOW it
+	emblemGap = 'GAP',                -- 1.1.1-dev Shotokan Split: GAP (each frame's end at the emblem's edge, as 1.1.0) or TOUCH (the frames' art against the emblem)
+	splitPower = false,               -- 1.1.0-dev3: false - BANZAI's bar owns the Player's power and the BANZAI SPLIT Player frame is health only; true - that frame keeps its resource half
+	resourceDeathKnight = true, resourceDemonHunter = true, resourceDruid = true, resourceEvoker = true, resourceHunter = true, resourceMage = true,
+	resourceMonk = true, resourcePaladin = true, resourceRogue = true, resourceShaman = true, resourceWarlock = true, resourceWarrior = true, -- per class
 }
 Intent.FLAGS = { 'unitFrames', 'castBars', 'groupFrames', 'panels', 'healthClassColor', 'layout', 'actionBars', 'chatPanel', 'meterPanel', 'buffsPanel', 'minimapPanel', 'objectivesPanel', 'infoBar', 'castHistory', 'classArt', 'declutter', 'minimapButtons',
 	'bambooArt', 'healthText', 'powerText', 'castName', 'castTimer', 'panelTips', 'panelTipsCombat', 'zoneLabel', 'healthPercent', 'specNames', 'castColors',
-	'logo', 'combatLogo', 'targetPlate', 'splitTargetPlate', 'splitParty', 'identityCircles', 'cdBars', 'afk', 'afkModel', 'afkRotate', 'afkName', 'afkSpec', 'afkLevel', 'afkZone' }
+	'logo', 'combatLogo', 'targetPlate', 'splitTargetPlate', 'splitParty', 'identityCircles', 'cdBars', 'afk', 'afkModel', 'afkRotate', 'afkName', 'afkSpec', 'afkLevel', 'afkZone',
+	'resourceCombatOnly', 'splitPower', 'resourceDeathKnight', 'resourceDemonHunter', 'resourceDruid', 'resourceEvoker', 'resourceHunter', 'resourceMage', 'resourceMonk', 'resourcePaladin', 'resourceRogue',
+	'resourceShaman', 'resourceWarlock', 'resourceWarrior',
+	'targetFocus', 'targetArrow', 'arenaHighlight', 'meterAutoReset', 'meterExtraWindows', 'enemyPlates' }
 Intent.CHOICES = { frameStyle = Theme.FRAME_STYLES, actionStyle = Theme.ACTION_STYLES, panelTipAnchor = Theme.TIP_ANCHORS, buffsRows = Theme.BUFF_ROWS,
-	gradient = Theme.GRADIENTS, detailsStyle = Theme.DETAILS_STYLES, previewState = Theme.PREVIEW_STATES }
-Intent.CHOICE_ORDER = { 'frameStyle', 'actionStyle', 'panelTipAnchor', 'buffsRows', 'gradient', 'detailsStyle', 'previewState' }
+	gradient = Theme.GRADIENTS, detailsStyle = Theme.DETAILS_STYLES, previewState = Theme.PREVIEW_STATES, resourceStyle = Theme.RESOURCE_STYLES,
+	shotokanCast = Theme.CAST_PLACES, emblemGap = Theme.EMBLEM_GAPS, targetGlow = Theme.TARGET_GLOWS,
+	playerHealthColor = Theme.HEALTH_COLORS, playerBarFill = Theme.BAR_FILLS, playerFrameArt = Theme.FRAME_ARTS, targetArrowStyle = Theme.TARGET_ARROWS }
+Intent.CHOICE_ORDER = { 'frameStyle', 'actionStyle', 'panelTipAnchor', 'buffsRows', 'gradient', 'detailsStyle', 'previewState', 'resourceStyle', 'shotokanCast', 'emblemGap', 'targetGlow',
+	'playerHealthColor', 'playerBarFill', 'playerFrameArt', 'targetArrowStyle' }
 Intent.RANGES = { 'classicArtScale', 'splitPlayerX', 'splitPlayerY', 'splitTargetX', 'splitTargetY', 'splitScale', 'splitHubScale', 'splitThickness', 'glassOpacity', 'parchmentBrightness',
 	'abSize', 'abSpacing', 'abKeybind', 'abCount', 'castEntries', 'castOpacity', 'castScale', 'barOpacity', 'unitHeight', 'unitSpread', 'ringIntensity', 'buffScale', 'buffsX', 'buffsY',
 	'intensity', 'borderScale', 'healthSize', 'frameWidth', 'totScale', 'barHeight', 'barCenterSize', 'barTextSize', 'cdScale', 'cdOpacity', 'cdSpread', 'cdHeight', 'cdOffensiveCount', 'cdDefensiveCount',
-	'afkTurn', 'afkOpacity', 'afkBrand' }
+	'afkTurn', 'afkOpacity', 'afkBrand', 'resourceScale', 'ghostOpacity', 'conquestWeapon', 'targetScale', 'nonTargetAlpha', 'plateHeight' }
 
 -- key -> { kind, ... } : what a value may be. Anything else is brought back to the default.
 Intent.RULES = {
@@ -157,6 +189,14 @@ Intent.LABELS = {
 	cdOffensiveCount = 'Offensive bars at most', cdDefensiveCount = 'Defensive bars at most',
 	afk = 'AFK screen', afkModel = 'Character model', afkRotate = 'Model rotation', afkTurn = 'Seconds per turn', afkOpacity = 'Background opacity', afkBrand = 'Branding intensity',
 	afkName = 'Character name', afkSpec = 'Class / spec', afkLevel = 'Level', afkZone = 'Zone', previewState = 'Preview state',
+	targetFocus = 'Target and focus highlight', targetScale = 'Target nameplate scale', nonTargetAlpha = 'Other nameplates\' opacity', targetGlow = 'Target glow colour',
+	targetArrow = 'Arrow above the target', plateHeight = 'Nameplate health bar height', arenaHighlight = 'Highlight on arena enemy frames',
+	targetArrowStyle = 'Arrow style', enemyPlates = 'Turn enemy nameplates on with Apply BANZAI',
+	meterAutoReset = 'Reset the meters with a new match or instance', meterExtraWindows = 'Allow Details windows 3 and up',
+	conquestWeapon = 'Conquest for a weapon token (0: off)', ghostOpacity = 'Shotokan Ghost icon opacity', shotokanCast = 'Shotokan Split cast bar', emblemGap = 'Shotokan Split emblem gap', playerHealthColor = 'Player health colour', playerBarFill = 'Player bar fill', playerFrameArt = 'Player frame art', resourceStyle = 'Resource bar style', resourceScale = 'Resource bar scale', resourceCombatOnly = 'Hide the resource bar out of combat', splitPower = 'Keep the resource half of the split Player frame',
+	resourceDeathKnight = 'Resource bar: Death Knight', resourceDemonHunter = 'Resource bar: Demon Hunter', resourceDruid = 'Resource bar: Druid', resourceEvoker = 'Resource bar: Evoker',
+	resourceHunter = 'Resource bar: Hunter', resourceMage = 'Resource bar: Mage', resourceMonk = 'Resource bar: Monk', resourcePaladin = 'Resource bar: Paladin',
+	resourceRogue = 'Resource bar: Rogue', resourceShaman = 'Resource bar: Shaman', resourceWarlock = 'Resource bar: Warlock', resourceWarrior = 'Resource bar: Warrior',
 }
 
 local FACE_SET = {}

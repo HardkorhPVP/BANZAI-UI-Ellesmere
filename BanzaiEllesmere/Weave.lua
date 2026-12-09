@@ -58,6 +58,22 @@ local function Build(entry)
 	return true
 end
 
+-- 1.1.0-dev15 a mask the bar's owner hands over (Shotokan's health fill, cut to the frame's inner channel): the sheet
+-- is cut to it too, whenever it is built. nil takes it off.
+local function ApplyMask(entry)
+	local sheet = entry.sheet
+	if not sheet or entry.masked == entry.mask then return end
+	if entry.masked and sheet.RemoveMaskTexture then pcall(sheet.RemoveMaskTexture, sheet, entry.masked) end
+	entry.masked = nil
+	if entry.mask and sheet.AddMaskTexture and pcall(sheet.AddMaskTexture, sheet, entry.mask) then entry.masked = entry.mask end
+end
+function Weave.Mask(entry, mask)
+	if type(entry) ~= 'table' then return false end
+	entry.mask = mask
+	ApplyMask(entry)
+	return true
+end
+
 -- Paints one bar for the texture in use. Returns true when the slashes show.
 function Weave.Paint(entry)
 	local on = Weave.enabled == true and Weave.key == 'WEAVE' and entry.shown ~= false
@@ -74,6 +90,7 @@ function Weave.Paint(entry)
 		entry.on = false
 		return false
 	end
+	ApplyMask(entry)
 	if on then
 		local w, h = PlainSize(entry.bar)
 		if not w then

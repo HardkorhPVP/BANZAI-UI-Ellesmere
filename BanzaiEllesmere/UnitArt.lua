@@ -46,6 +46,10 @@ UnitArt.CLASS_FILES = {
 	MONK = 'monk', PALADIN = 'paladin', PRIEST = 'priest', ROGUE = 'rogue', SHAMAN = 'shaman', WARLOCK = 'warlock', WARRIOR = 'warrior',
 }
 
+-- 1.1.1-dev a specialisation with an emblem of its own (Darren's list item 21: Shadow, not the gold Holy emblem) - the
+-- Shotokan emblem and ghost of the Player
+UnitArt.SPEC_FILES = { [258] = 'priest-shadow' }
+
 local art = {}       -- [unit] = BANZAI's art holder on that unit frame, of the layout in use
 local artOf = {}     -- [unit frame] = { SPLIT = holder, CLASSIC = holder } (a rebuilt frame gets new ones)
 
@@ -54,9 +58,50 @@ function UnitArt.Style()
 	return (ns.Intent.Get().frameStyle == 'CLASSIC') and 'CLASSIC' or 'SPLIT'
 end
 
-function UnitArt.ClassArt(token)
+-- 1.1.0-dev5 THE EMBLEM'S SHEETS. The emblem is a 256-texel texture without a mip chain (a TGA has none). Drawn
+-- at 59 screen pixels (Shotokan) or 82 (the Split hub) the game's bilinear filter skipped most of its texels: the
+-- grain of the dev4 live test ("like sand"). Every emblem therefore also comes at 128 and 64 texels, reduced from
+-- its 1024 master (tools/ellesmere-identity-mips.js), and is drawn from the smallest sheet that is at least as
+-- large as it stands on the screen - never more than two texels a pixel, so every texel is read. slack: a sheet
+-- may be drawn this much larger than it is (still one texel a pixel to the eye). snap: an emblem this close to a
+-- sheet's size is drawn at exactly that size (UnitArt.SnapSize): one texel, one pixel.
+UnitArt.ART_SIZES = { 64, 128, 256 }
+UnitArt.ART_SLACK = 1.1
+UnitArt.ART_SNAP = 0.12
+function UnitArt.ArtSize(pixels)
+	local last = UnitArt.ART_SIZES[#UnitArt.ART_SIZES]
+	if type(pixels) ~= 'number' or pixels ~= pixels or Theme.IsSecret(pixels) then return last end
+	for _, size in ipairs(UnitArt.ART_SIZES) do
+		if pixels <= size * UnitArt.ART_SLACK then return size end
+	end
+	return last
+end
+
+-- an emblem of units at px screen pixels a unit: its size in units (a sheet's own size when it is close to
+-- one) and the sheet
+function UnitArt.SnapSize(units, px)
+	if type(px) ~= 'number' or px <= 0 then px = 1 end
+	local pixels = units * px
+	local sheet = UnitArt.ArtSize(pixels)
+	if math.abs(pixels - sheet) <= sheet * UnitArt.ART_SNAP then return sheet / px, sheet end
+	return units, sheet
+end
+
+-- the emblem's file for a class; pixels: how wide it is drawn on the screen (nil: the full sheet); specID: a
+-- specialisation with an emblem of its own (UnitArt.SPEC_FILES) has that one
+function UnitArt.ClassArt(token, pixels, specID)
 	local file = type(token) == 'string' and not Theme.IsSecret(token) and UnitArt.CLASS_FILES[token] or nil
-	return file and (Theme.MEDIA .. 'BanzaiIdentity\\' .. file) or nil
+	if file and type(specID) == 'number' and UnitArt.SPEC_FILES[specID] then file = UnitArt.SPEC_FILES[specID] end
+	if not file then return nil end
+	local size = (pixels ~= nil) and UnitArt.ArtSize(pixels) or 256
+	return Theme.MEDIA .. 'BanzaiIdentity\\' .. file .. ((size ~= 256) and ('-' .. size) or '')
+end
+
+-- how wide a region stands on the screen, in pixels (nil: it has no size yet)
+function UnitArt.Pixels(region)
+	local w = region and region.GetWidth and region:GetWidth() or nil
+	if type(w) ~= 'number' or Theme.IsSecret(w) or w <= 0 then return nil end
+	return w * Theme.PixelScale(region)
 end
 
 -- the class of a unit when it is a player and the client says so plainly
@@ -107,7 +152,7 @@ UnitArt.SizeIdentity = SizeIdentity
 -- what the identity shows for the unit now
 local function ShowIdentity(id, holder, unit)
 	local token = (unit == 'player') and Theme.PlayerClass() or PlayerClassOf(unit)
-	local file = UnitArt.ClassArt(token)
+	local file = UnitArt.ClassArt(token, UnitArt.Pixels(id.class))
 	holder.classToken = token
 	if file then
 		id.class:SetTexture(file)
@@ -127,8 +172,8 @@ end
 
 UnitArt.ShowIdentity = ShowIdentity
 -- a class emblem alone (a sample, the AFK screen): true when BANZAI has art for that class
-function UnitArt.PaintClass(id, token)
-	local file = UnitArt.ClassArt(token)
+function UnitArt.PaintClass(id, token, specID)
+	local file = UnitArt.ClassArt(token, UnitArt.Pixels(id.class), specID)
 	id.portrait:Hide()
 	id.disc:Hide()
 	id.ring:Hide()
@@ -187,6 +232,126 @@ local function LaySplit(holder, intent)
 	holder.second:ClearAllPoints()
 	holder.second:SetPoint('TOPRIGHT', frame, 'BOTTOMRIGHT', 2 * def.inner + def.bar, -UnitArt.LINE_GAP)
 	holder.second:SetWidth(def.bar)
+end
+
+-- 1.1.0-dev3 OPTION C: the health-only Player frame. While BANZAI's own class resource bar carries the Player's
+-- power (Resource.SplitHealthOnly), the resource half of the BANZAI SPLIT Player frame shows HEALTH too: a frame
+-- of BANZAI's own over that half - an opaque trough and a status bar that fills from its outer end towards the
+-- hub, the mirror of the health bar - and the maximum health over its outer end (the health value stands over
+-- the health bar's outer end, the percent at the hub). EllesmereUI's resource bar stays what and where it is,
+-- under it: nothing of EllesmereUI's is hidden, moved or written to here, so "Normal" (or
+-- /banzaie resource splitpower on) is that bar again at once. Health and its maximum go from the game straight
+-- into the widgets, unread. Built, sized and shown out of combat only; in combat only values change.
+UnitArt.HALF = { textGap = 2, digits = '0123456789.,kKmM' }
+
+local function BuildHalf(holder)
+	local half = CreateFrame('Frame', nil, holder)
+	half:EnableMouse(false)
+	half.banzaiDecoration = true
+	half.back = half:CreateTexture(nil, 'BACKGROUND')
+	half.back:SetAllPoints(half)
+	half.bar = CreateFrame('StatusBar', nil, half)
+	half.bar:SetAllPoints(half)
+	half.bar:EnableMouse(false)
+	if half.bar.SetReverseFill then half.bar:SetReverseFill(true) end
+	half.max = holder:CreateFontString(nil, 'OVERLAY')
+	half.max:SetJustifyH('RIGHT')
+	half.max:SetWordWrap(false)
+	half:Hide()
+	half.max:Hide()
+	return half
+end
+
+-- the health bar's own look, read from EllesmereUI's bar (its texture file and colour), else BANZAI's
+local function HealthLook(health)
+	local file, r, g, b
+	if health then
+		local okT, texture = pcall(health.GetStatusBarTexture, health)
+		if okT and type(texture) == 'table' and texture.GetTexture then
+			local okF, value = pcall(texture.GetTexture, texture)
+			if okF and (type(value) == 'string' or type(value) == 'number') and not Theme.IsSecret(value) then file = value end
+		end
+		local okC, cr, cg, cb = pcall(health.GetStatusBarColor, health)
+		if okC and type(cr) == 'number' and type(cg) == 'number' and type(cb) == 'number' and not (Theme.IsSecret(cr) or Theme.IsSecret(cg) or Theme.IsSecret(cb)) then r, g, b = cr, cg, cb end
+	end
+	if not r then
+		local class = Theme.PlayerClassColor()
+		r, g, b = class[1], class[2], class[3]
+	end
+	return file or (Theme.MEDIA .. 'BanzaiBar'), r, g, b
+end
+
+-- health and its maximum into the half's widgets, as the game hands them (either can be a secret value)
+function UnitArt.UpdateHealthHalf()
+	local holder = art.player
+	local half = holder and holder.half
+	if not (half and UnitArt.healthOnly) then return false end
+	if not (UnitHealth and UnitHealthMax) then return false end
+	local value, max = UnitHealth('player'), UnitHealthMax('player')
+	local ok = pcall(function()
+		half.bar:SetMinMaxValues(0, max)
+		half.bar:SetValue(value)
+	end)
+	if half.maxShown then
+		local short = _G.AbbreviateNumbers
+		local okT, text = false, nil
+		if type(short) == 'function' then okT, text = pcall(short, max) end
+		pcall(half.max.SetText, half.max, okT and text or max)
+	end
+	return ok
+end
+
+-- Lays the health half out for the state of things now (out of combat). Returns whether the Player frame is
+-- health only.
+function UnitArt.LayHealthHalf(intent)
+	intent = intent or ns.Intent.Get()
+	local holder = art.player
+	local want = (holder ~= nil and holder.style == 'SPLIT' and ns.Resource ~= nil and ns.Resource.SplitHealthOnly(intent)) and true or false
+	if holder and holder.half and not want then
+		holder.half:Hide()
+		holder.half.max:Hide()
+	end
+	UnitArt.healthOnly = want
+	if not want then return false end
+	local frame, health, power = E.UnitFrame('player')
+	local half = holder.half
+	if not half then
+		half = BuildHalf(holder)
+		holder.half = half
+	end
+	local def = Mapping.SplitDef('player', intent)
+	-- over EllesmereUI's resource bar: its fill is covered, what stands on it (its border) stays
+	local level = power and power.GetFrameLevel and power:GetFrameLevel()
+	if type(level) ~= 'number' then level = ((frame and frame.GetFrameLevel and frame:GetFrameLevel()) or 1) + 1 end
+	half:SetFrameLevel(level + 1)
+	half:ClearAllPoints()
+	half:SetPoint('LEFT', holder.frame, 'RIGHT', 2 * def.inner, 0)
+	half:SetSize(def.bar, def.height)
+	local file, r, g, b = HealthLook(health)
+	half.back:SetColorTexture(Theme.TROUGH[1], Theme.TROUGH[2], Theme.TROUGH[3], 1)
+	half.bar:SetStatusBarTexture(file)
+	half.bar:SetStatusBarColor(r, g, b, 1)
+	pcall(Weave.Attach, half.bar, nil, 'player:healthHalf')
+	-- the maximum over the outer end. EllesmereUI's own resource value stands there until its setting is "none"
+	-- AND EllesmereUI was built with it (a reload): until then BANZAI writes nothing over it.
+	half.maxShown = (intent.healthText and UnitArt.sessionPowerText == 'none') and true or false
+	if half.maxShown then
+		local size = def.value * ((intent.healthSize or 20) / 20)
+		local face = Theme.ResolveFace(intent.displayFace, GetLocale and GetLocale() or nil)
+		if face ~= 'INFORMATION' and Theme.FaceCovers(face, UnitArt.HALF.digits) then
+			Media.SetDisplayFont(half.max, size, intent.displayFace, intent.displayScale, 'OUTLINE')
+		else
+			Media.SetInfoFont(half.max, size, 'OUTLINE')
+		end
+		half.max:SetShadowOffset(1, -1)
+		half.max:SetTextColor(1, 1, 1, 1)
+		half.max:ClearAllPoints()
+		half.max:SetPoint('BOTTOMRIGHT', half, 'TOPRIGHT', 0, UnitArt.HALF.textGap)
+	end
+	half.max:SetShown(half.maxShown)
+	half:Show()
+	UnitArt.UpdateHealthHalf()
+	return true
 end
 
 local function BuildClassic(unit, frame)
@@ -302,6 +467,7 @@ function UnitArt.Update(unit)
 			holder.second:SetText('')
 		end
 	end
+	if unit == 'player' then B.AfterCombat('unitart:healthHalf', function() UnitArt.LayHealthHalf() end) end
 	-- the identity
 	holder.hub:SetShown(show)
 	if show then ShowIdentity(holder.hub, holder, unit) end
@@ -313,10 +479,17 @@ function UnitArt.ArtOf(frame) return artOf[frame] end
 local unitSurface = { id = 'unitFrames', label = 'Unit frames (Weave, Player / Target in BANZAI SPLIT or BANZAI CLASSIC)', flag = 'unitFrames' }
 function unitSurface.Build()
 	local events = CreateFrame('Frame')
-	for _, event in ipairs({ 'PLAYER_TARGET_CHANGED', 'PLAYER_SPECIALIZATION_CHANGED', 'UNIT_NAME_UPDATE', 'UNIT_PORTRAIT_UPDATE' }) do pcall(events.RegisterEvent, events, event) end
+	pcall(events.RegisterEvent, events, 'PLAYER_TARGET_CHANGED')
+	-- 1.1.0-dev5 unit events for the Player and the Target only (dev4 was woken for every unit's health)
+	B.RegisterUnitEvents(events, { 'UNIT_NAME_UPDATE', 'UNIT_PORTRAIT_UPDATE', 'UNIT_HEALTH', 'UNIT_MAXHEALTH' }, 'player', 'target')
+	B.RegisterUnitEvents(events, { 'PLAYER_SPECIALIZATION_CHANGED' }, 'player')
+	-- what EllesmereUI built its Player frame with this session (its resource value text: "none" or a place)
+	UnitArt.sessionPowerText = E.Read('uf', { 'player', 'powerPercentText' })
 	events:SetScript('OnEvent', function(_, event, unit)
 		if not Presentation.enabled then return end
-		if event == 'PLAYER_TARGET_CHANGED' then
+		if event == 'UNIT_HEALTH' or event == 'UNIT_MAXHEALTH' then
+			if UnitArt.healthOnly and not Theme.IsSecret(unit) and unit == 'player' then UnitArt.UpdateHealthHalf() end
+		elseif event == 'PLAYER_TARGET_CHANGED' then
 			UnitArt.Update('target')
 		elseif event == 'PLAYER_SPECIALIZATION_CHANGED' then
 			UnitArt.Update('player')
@@ -337,9 +510,14 @@ function unitSurface.Layout()
 		end
 	end
 	local style = UnitArt.Style()
+	-- 1.1.0-dev4 Shotokan: the Player is BANZAI's own block (Shotokan.lua); its split art is put away
+	local shotokan = ns.Shotokan ~= nil and ns.Shotokan.Active()
 	for _, unit in ipairs(UnitArt.DRESSED) do
 		local frame = E.UnitFrame(unit)
-		if frame then
+		if frame and shotokan and unit == 'player' then
+			for _, holder in pairs(artOf[frame] or {}) do holder:Hide() end
+			art[unit] = nil
+		elseif frame then
 			local set = artOf[frame]
 			if not set then
 				set = {}
@@ -362,8 +540,9 @@ function unitSurface.Layout()
 			art[unit] = nil
 		end
 	end
+	if not art.player then UnitArt.healthOnly = false end
 	if found == 0 then return 'WAITING', 'EllesmereUI has built no unit frame yet' end
-	return 'SHOWN', found .. ' unit frames, ' .. bars .. ' bars, ' .. ((style == 'CLASSIC') and 'BANZAI CLASSIC' or 'BANZAI SPLIT')
+	return 'SHOWN', found .. ' unit frames, ' .. bars .. ' bars, ' .. ((style == 'CLASSIC') and 'BANZAI CLASSIC' or 'BANZAI SPLIT') .. (shotokan and ' (the Player: Shotokan)' or '') .. (UnitArt.healthOnly and ', Player health only' or '')
 end
 function unitSurface.Hide()
 	for _, set in pairs(artOf) do

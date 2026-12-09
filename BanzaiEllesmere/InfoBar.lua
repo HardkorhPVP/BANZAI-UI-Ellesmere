@@ -217,6 +217,52 @@ local function CurrencyTip(id, word)
 	end
 end
 
+-- 1.1.0-dev10 CONQUEST: the season, the week, what can be spent, the weapon token.
+--   info: what C_CurrencyInfo.GetCurrencyInfo gives for Conquest; weapon: the player's own threshold (the game
+--   names none: /banzaie conquest weapon <amount>), 0 for none. Every field is asked for on its own: one the client
+--   does not give, or gives hidden, reads '-' and takes nothing else with it. Returns { { left, right } ... }.
+--     quantity                  what can be spent now
+--     totalEarned               what was earned this season
+--     maxQuantity               the season's cap when useTotalEarnedForMaxQty says so (else: the most one can hold)
+--     quantityEarnedThisWeek / maxWeeklyQuantity    the week; a cap of 0 is the game's "no cap"
+local function Count(v) return v and Thousands(v) or '-' end
+local function Cap(v)
+	if not v then return '-' end
+	return (v > 0) and Thousands(v) or 'no cap'
+end
+function InfoBar.ConquestLines(info, weapon)
+	if Theme.IsSecret(info) or type(info) ~= 'table' then info = {} end
+	local spend, earned, week = Number(info.quantity), Number(info.totalEarned), Number(info.quantityEarnedThisWeek)
+	local max, weekMax = Number(info.maxQuantity), Number(info.maxWeeklyQuantity)
+	local counts = Safe(info.useTotalEarnedForMaxQty)
+	-- the season's cap: maxQuantity only when the game says it counts what was earned; without that word it is unknown
+	local cap
+	if counts == true then cap = max elseif counts == false and max == 0 then cap = 0 end
+	local lines = {}
+	local season = Count(earned) .. ' / ' .. Cap(cap)
+	-- (the percent is cut, not rounded: 100 % is never shown before the cap is reached)
+	if earned and cap and cap > 0 then season = season .. string.format(' (%.1f%%)', math.floor(earned / cap * 1000) / 10) end
+	lines[#lines + 1] = { 'Season earned', season }
+	lines[#lines + 1] = { 'This week', Count(week) .. ' / ' .. Cap(weekMax) }
+	lines[#lines + 1] = { 'Spendable now', Count(spend) }
+	if counts == false and max and max > 0 then lines[#lines + 1] = { 'Most you can hold', Thousands(max) } end
+	weapon = Number(weapon)
+	if weapon and weapon > 0 then
+		lines[#lines + 1] = { 'Weapon token', Count(earned) .. ' / ' .. Thousands(weapon) .. ' conquest' }
+		local left = '-'
+		if earned then left = (earned >= weapon) and 'reached' or (Thousands(weapon - earned) .. ' to go') end
+		lines[#lines + 1] = { 'To the weapon token', left }
+	else
+		lines[#lines + 1] = { 'Weapon token: set its conquest with /banzaie conquest weapon <amount>' }
+	end
+	return lines
+end
+local function ConquestTip(add)
+	local ok, info = pcall(function() return C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(CONQUEST_ID) end)
+	local intent = ns.Intent and ns.Intent.Get and ns.Intent.Get()
+	for _, line in ipairs(InfoBar.ConquestLines(ok and info or nil, intent and intent.conquestWeapon)) do add(line[1], line[2]) end
+end
+
 InfoBar.TIPS = {
 	honor = { title = 'HONOR', hint = 'the PvP window', lines = function(add)
 		pcall(CurrencyTip(HONOR_ID, 'Honor'), add) -- (a failing currency call does not take the honor level with it)
@@ -225,7 +271,7 @@ InfoBar.TIPS = {
 		local cur, max = UnitHonor and Number(UnitHonor('player')), UnitHonorMax and Number(UnitHonorMax('player'))
 		if cur and max and max > 0 then add('Toward the next level', Thousands(cur) .. ' / ' .. Thousands(max)) end
 	end },
-	conquest = { title = 'CONQUEST', hint = 'the PvP window', lines = CurrencyTip(CONQUEST_ID, 'Conquest') },
+	conquest = { title = 'CONQUEST', hint = 'the PvP window', lines = ConquestTip },
 	mastery = { title = 'MASTERY', hint = 'the character window', lines = function(add)
 		local v = GetMasteryEffect and Number(GetMasteryEffect())
 		if v then add('Mastery', string.format('%.2f%%', v)) end

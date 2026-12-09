@@ -1,5 +1,168 @@
 # BANZAI UI - EllesmereUI edition: changes
 
+## 1.1.1
+
+The first public update since 1.0.1. It brings everything of 1.1.0 (below; 1.1.0 was not released on its own) and gives every specialisation its own resource-bar art.
+
+### Changed
+
+**Player frame & resources**
+
+- Every one of the 40 specialisations now has its own resource-bar art, and every frame is the same size as the Arcane frame. Specs that already had their own art keep it.
+- Death Knight: blood-red bone (Blood), icy runes (Frost) and rotting green (Unholy).
+- Demon Hunter: fel fire and tattoo runes (Havoc), a spiked frame with soul-flame orbs (Vengeance) and a void frame with tendrils (Devourer).
+- Druid: a torn-hide frame around the claw combo points (Feral) and a bear-hide frame with a solid red Rage fill (Guardian).
+- Evoker: the teal base, with the dragon-scale coils at the ends red with fire (Devastation), green with leaves (Preservation) or bronze with hourglasses (Augmentation).
+- Hunter: a fur mantle, pelts and claws (Beast Mastery) and spear and hatchet (Survival). Marksmanship's trough icons now sit on the frame, not over the number.
+- Mage: Arcane's charge orbs glow when lit, and Frost has an icy frame.
+- Monk: Brewmaster's Stagger is amber, then yellow from 30 % and red from 60 % of your health, with no "0" when there is none. Windwalker has wind swirls, fist wraps and jade Chi orbs.
+- Paladin: Retribution's shields glow gold when lit, Holy has radiant wings and Protection has shield and steel.
+- Priest: Holy is gold and white, distinct from Discipline. Shadow has void tentacles, a purple Insanity fill and its own emblem in the Shotokan Split hub.
+- Rogue: rope and coins (Outlaw) and shadow smoke (Subtlety).
+- Shaman: all three are rebuilt at the standard size, with the frame on both halves of Shotokan Split: storm and lightning (Elemental), totems and wolf pelts (Enhancement) and water and tide (Restoration).
+- Warlock: no spec has the thin line along the bottom of its trough any more. Demonology has horns and fel green, and Destruction has chaos fire with orange-red shards.
+- Warrior: Arms' rope knot is moved off the Rage fill. Fury has blood red and axes, and Protection a shield wall and steel.
+- An empty bar shows a dim version of the spec's own fill, never flat black. Empty pips stay in their own colours, dimmed.
+- The resource number sits at the outer end of the resource bar.
+- A new Shotokan Split option sets the emblem gap: the gap as in 1.1.0 (default) or touching (`/banzaie frame emblem gap | touch`).
+
+### Fixed
+
+- BANZAI does not start beside SuperVillian: Midnight Effect UI, because both dress the same EllesmereUI frames. One line in chat says so.
+
+## 1.1.0 (part of 1.1.1)
+
+Every 1.1.0 change since 1.0.1. A new install starts in the look below; an update from 1.0.x keeps every choice you saved.
+
+### Added
+
+**Player frame & resources**
+
+- Class resource bars in BANZAI's own art for every class and all 40 specialisations, following your specialisation without a reload.
+- Pips for Runes, Combo Points, Holy Power, Soul Shards (with Destruction's fragments), Chi, Arcane Charges, Essence, Soul Fragments, Icicles and Maelstrom Weapon, and a framed bar for Mana, Rage, Focus, Energy, Fury, Insanity, Maelstrom, Astral Power and Stagger.
+- Three new Player layouts: Shotokan, Shotokan Ghost (a faded class icon behind the bars) and Shotokan Split.
+- Shotokan Split puts your health bar on the left, your class emblem in the middle and your class resource on the right, with your name and specialisation under the row.
+- The Shotokan Split cast bar stands above or below the row (`/banzaie frame castbar above | below`).
+- A pip row shows your mana, energy or runic power as a thin strip inside its own frame, or in a small frame of the same art below it (`/banzaie resource strip inside | below | off`).
+- Player bar choices: health in your class colour or BANZAI pink, the bar fill (slashes and class art, slashes, or clean), and the class frames or a neutral BANZAI frame.
+- The resource bar style can be BANZAI's own art or EllesmereUI's own Resource Bars, untouched.
+
+**Targeting & nameplates**
+
+- A BANZAI target marker: a pulsing ring with a dark outline and an arrow above your target's nameplate, in six colours.
+- Three arrow styles: chevron, arrowhead and block arrow (`/banzaie target arrowstyle`).
+- Your focus gets a thinner ring in a colour of its own and a small diamond.
+- The target's and the focus' rings also mark the game's arena enemy frames.
+- The target's nameplate is drawn at 150 % and every other plate fades to 55 % while you have a target, with thicker nameplate health bars and enemy players in class colour.
+- `/banzaie target test` tells you which profile is active, whether your target has a nameplate, who draws it and where the marker stands.
+
+**Panels & meters**
+
+- The BANZAI Weave meter style: Details! rows in class colour on the unit frames' material, six even rows in both windows, with class and specialisation icons.
+- DAMAGE and HEALING start afresh with a new arena match or round, a battleground or a new instance (`/banzaie meter autoreset on | off`, `/banzaie meter reset`).
+- The CONQUEST tooltip shows what you earned this season and this week against their caps, and what you can spend now.
+- Weapon token progress on the CONQUEST tooltip against the amount you set (`/banzaie conquest weapon <amount>`).
+
+**Options**
+
+- A Class Resource page: scale 50 - 200 % with size presets, a switch per class and hide out of combat; the bar moves in EllesmereUI's Unlock Mode as "BANZAI Class Resource".
+- Target Visibility and Player Bars sections on the Appearance page.
+- `/banzaie reloadprompt on | off` turns the reload question into a chat line.
+
+**Under the hood**
+
+- Saybrr UI and Saybrr SaipheR are listed among the addons BANZAI does not run beside.
+
+### Changed
+
+**Player frame & resources**
+
+- A new install starts in Shotokan Split with the class art on every specialisation, slashed class-colour health and the class art's own fill in the resource bar.
+- The health fill now reaches the frame's inner border on all 40 specialisations: under the art on the open frames, cut to the painted channel by a mask on the pip frames.
+- With BANZAI's resource bar showing your power, the BANZAI Split Player frame shows health only (`/banzaie resource splitpower on` keeps the old resource half).
+- A very light class colour (Priest white, Rogue yellow) is drawn a little darker so the white numbers always stand out.
+- A frame too narrow for a readable bar (the Enhancement Shaman's health bar) uses a neutral BANZAI frame instead.
+- Your name under the Shotokan frames is never cut, and a long specialisation name is shortened cleanly.
+- Class emblems are drawn from a texture of the size they are shown at, so they stay crisp.
+
+**Targeting & nameplates**
+
+- The target glow is red by default, with a slimmer ring, a softer pulse and a smaller bob of the arrow.
+- Apply BANZAI turns the game's enemy nameplates on out of combat, and BANZAI tells you once a session when they are off (`/banzaie target plates on | off`).
+
+**Panels & meters**
+
+- A new install has the slimmer bamboo (border scale 0.7), a 62 % bottom bar with larger text, and Cast History off.
+- The OBJECTIVES tracker has a place of its own under BANZAI's minimap.
+- Inside BANZAI's meter frame Details' own skin art, round icon and title text are put away; Restore Pre-Banzai gives them back.
+- Details windows 3 and up are closed while BANZAI's meter frame stands (`/banzaie meter extra on` allows them).
+
+**Options**
+
+- BANZAI's twelve settings pages are rows of EllesmereUI's left-hand menu under BANZAI, and every page fits the window at 1920 and 2560 wide.
+- The reload question appears only after a change of yours that needs it, never at a login or a /reload.
+- A new install shows the health number at size 19 and, in BANZAI Classic, Player and Target 18 further apart without the bamboo bundles.
+
+**Under the hood**
+
+- BANZAI listens only to your own units' events, no longer polls the meters every second and does less work among many nameplates.
+
+### Fixed
+
+**Player frame & resources**
+
+- The Player health fill no longer shows square corners and a dark gap inside its frame.
+- The Shotokan health bar stays between the frame's end posts and rails on every frame art.
+
+**Targeting & nameplates**
+
+- The target marker now shows in arenas where the enemies' nameplates are the game's own.
+
+**Panels & meters**
+
+- A Lua error after battlegrounds (a secret width on a Details frame): BANZAI no longer touches Details while its sizes are secret.
+- BUFFS keeps its frame and OBJECTIVES its place after a /reload.
+- Details' own title text no longer shows a second time under the DAMAGE and HEALING titles.
+- The two stray Details windows above the meters are gone.
+- DAMAGE is always on the left and HEALING on the right, whichever Details window shows which.
+
+**Options**
+
+- The settings pages no longer run off the side of the EllesmereUI window.
+- No reload question at every login.
+
+### Removed
+
+**Player frame & resources**
+
+- The plain power strip that hung under a pip frame (now inside the frame, or in a small frame of the same art).
+
+**Targeting & nameplates**
+
+- The flat triangle arrow as the default (it stays on offer as the block arrow).
+
+**Options**
+
+- The row of twelve tabs across the top of BANZAI's settings.
+
+### Known issues
+
+**Player frame & resources**
+
+- An update from 1.0.x keeps your saved layout: choose Shotokan Split under Appearance or with `/banzaie frame shotokansplit`.
+- Where the game withholds Icicles or Stagger from addons, the Frost Mage and Brewmaster frames show Mana or Energy instead.
+- The Devourer Demon Hunter's frame shows Fury; its Soul Fragments are not drawn in BANZAI's frame.
+- A client that refuses the mask textures draws the pip frames' health fill as a rectangle.
+
+**Targeting & nameplates**
+
+- With enemy nameplates off there is no plate for the target marker.
+
+**Panels & meters**
+
+- A meter reset clears everything Details counted: earlier matches are not kept in its history.
+- Details can still raise its own secret-number error from its tooltip or its own resizing.
+
 ## 1.0.1
 
 - Works with the official EllesmereUI 9.9.6 release: where EllesmereUI has no gradient border of its own on

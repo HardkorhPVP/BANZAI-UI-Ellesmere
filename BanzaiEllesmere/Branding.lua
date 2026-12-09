@@ -302,12 +302,22 @@ function Branding.UpdateCircles()
 end
 function Branding.Circles() return circleOf end
 
+-- 1.1.0-dev7 A CROWD. The game sends UNIT_PORTRAIT_UPDATE for every unit that comes into view - in a city, all the
+-- time - and every one of them painted every circle again. A circle stands for the Focus, a party member or a Boss
+-- frame: only their portraits (and the Player's, whom a party frame can show) are followed. A unit the client does
+-- not name plainly is followed as before.
+function Branding.CircleUnit(unit)
+	if type(unit) ~= 'string' or Theme.IsSecret(unit) then return true end
+	return unit == 'focus' or unit == 'player' or string.find(unit, '^party%d') ~= nil or string.find(unit, '^boss%d') ~= nil
+end
+
 local circleSurface = { id = 'identityCircles', label = 'Identity circles (Focus, party, player Boss frames)', flag = 'identityCircles' }
 function circleSurface.Build()
 	local events = CreateFrame('Frame')
 	for _, event in ipairs({ 'PLAYER_FOCUS_CHANGED', 'GROUP_ROSTER_UPDATE', 'INSTANCE_ENCOUNTER_ENGAGE_UNIT', 'UNIT_PORTRAIT_UPDATE' }) do pcall(events.RegisterEvent, events, event) end
-	events:SetScript('OnEvent', function(_, event)
+	events:SetScript('OnEvent', function(_, event, unit)
 		if not Presentation.enabled then return end
+		if event == 'UNIT_PORTRAIT_UPDATE' and not Branding.CircleUnit(unit) then return end
 		Branding.UpdateCircles()
 		-- a new member has a button BANZAI has not stood a circle on yet: out of combat
 		-- (one frame later: EllesmereUI's header gives the button its unit in its own handling of the same event)
@@ -380,6 +390,25 @@ function Branding.PlateColor()
 	return (reaction == 4) and Branding.REACTION.neutral or Branding.REACTION.hostile
 end
 
+-- 1.1.0-dev7 A CROWD. Nameplates come and go every frame while one rides through a city, and every such frame looked
+-- the target's plate up and laid the treatment out again - with no target at all, too. Now a plate event is followed
+-- only when it can change anything: the target changed; or it is about the TARGET's own unit; never while there is no
+-- target and no treatment stands. What the client does not say plainly is followed as before.
+function Branding.PlateEventMatters(event, unit)
+	if event == 'PLAYER_TARGET_CHANGED' then return true end
+	local f = Branding.plate
+	local standing = (f and f.on) and true or false
+	if not standing and UnitExists then
+		local ok, exists = pcall(UnitExists, 'target')
+		if ok and not Theme.IsSecret(exists) and not exists then return false end
+	end
+	if type(unit) == 'string' and not Theme.IsSecret(unit) and unit ~= 'target' and UnitIsUnit then
+		local ok, same = pcall(UnitIsUnit, unit, 'target')
+		if ok and not Theme.IsSecret(same) and same == false then return false end
+	end
+	return true
+end
+
 local plateSurface = { id = 'targetPlate', label = 'Targeted enemy nameplate (gradient, outline, identity circle)' }
 function plateSurface.Build(ctx)
 	local f = CreateFrame('Frame', 'BanzaiEllesmereTargetPlate', ctx.root)
@@ -399,8 +428,9 @@ function plateSurface.Build(ctx)
 	Branding.plate = f
 	local events = CreateFrame('Frame')
 	for _, event in ipairs({ 'PLAYER_TARGET_CHANGED', 'NAME_PLATE_UNIT_ADDED', 'NAME_PLATE_UNIT_REMOVED', 'UNIT_FACTION' }) do pcall(events.RegisterEvent, events, event) end
-	events:SetScript('OnEvent', function()
+	events:SetScript('OnEvent', function(_, event, unit)
 		if not Presentation.enabled then return end
+		if not Branding.PlateEventMatters(event, unit) then return end
 		-- EllesmereUI gives a plate its unit in its own handler of the same event: one frame later it has
 		if Branding.plateScheduled then return end
 		Branding.plateScheduled = true

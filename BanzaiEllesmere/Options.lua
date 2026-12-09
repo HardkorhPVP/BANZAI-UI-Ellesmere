@@ -3,7 +3,8 @@
 
 	The BANZAI settings, as a plugin section of EllesmereUI's own options panel (PLUGINS_API.md:
 	EllesmereUI.RegisterPlugin - a section of BANZAI's own, built with EllesmereUI.Widgets, nothing added to
-	or changed in EllesmereUI's pages).
+	or changed in EllesmereUI's pages). 1.1.0-dev15: every page below is a row of its own in the left nav, under
+	BANZAI (Options.MODULES) - no tab row of BANZAI's.
 
 	  HOME         the version, the prerequisites (preflight), what is applied; Apply BANZAI,
 	               Restore Pre-Banzai, Remove
@@ -11,6 +12,7 @@
 	  UNIT FRAMES  what the frames show; the BANZAI SPLIT and BANZAI CLASSIC sizes and places
 	  ACTION BARS  button style, size, spacing, text sizes
 	  COOLDOWN BARS  BANZAI's own offensive / defensive cooldown bars and which spells they track
+	  CLASS RESOURCE  the class resource bar: BANZAI custom or Normal, scale, per class, out of combat
 	  PANELS       chat, Details, minimap, tracker, BUFFS, Cast History, the bottom panel
 	  FONTS        the display font and its size, the font preview window
 	  PREVIEW      the unit frame preview: sample frames, the layout, style and state they show
@@ -28,8 +30,30 @@ local Options = {}
 ns.Options = Options
 
 Options.PLUGIN = 'BanzaiEllesmere'
-Options.MODULE = 'Banzai'
-Options.PAGES = { 'HOME', 'APPEARANCE', 'UNIT FRAMES', 'ACTION BARS', 'COOLDOWN BARS', 'PANELS', 'FONTS', 'PREVIEW', 'AFK SCREEN', 'SYNC', 'ABOUT' }
+Options.PAGES = { 'HOME', 'APPEARANCE', 'UNIT FRAMES', 'ACTION BARS', 'COOLDOWN BARS', 'CLASS RESOURCE', 'PANELS', 'FONTS', 'PREVIEW', 'AFK SCREEN', 'SYNC', 'ABOUT' }
+-- 1.1.0-dev15 EVERY PAGE IS A ROW OF ITS OWN in EllesmereUI's left nav, under the section BANZAI - the way
+-- EllesmereUI lists its own modules (EUI_Friends_Options.lua, EUI_Minimap_Options.lua: one module, one page named as
+-- it). Until dev14 the twelve pages were the tabs of ONE module, and their tab row ran past the window (Darrensmonky,
+-- 2026-12-07: FONTS under the window controls). PLUGINS_API.md RegisterPlugin: a section holds 1 - 20 modules, each a
+-- sidebar row with 1 - 20 pages (EllesmereUI_Panel.lua MAX_MODULES / MAX_PAGES = 20 in 9.9.6 and 10.0.5). A module's
+-- page is its one tab: the row's own title. key: the module id (^%a[%w_%-]*$); title: the row text.
+Options.MODULES = {
+	{ page = 'HOME', key = 'Home', title = 'Home' },
+	{ page = 'APPEARANCE', key = 'Appearance', title = 'Appearance' },
+	{ page = 'UNIT FRAMES', key = 'UnitFrames', title = 'Unit Frames' },
+	{ page = 'ACTION BARS', key = 'ActionBars', title = 'Action Bars' },
+	{ page = 'COOLDOWN BARS', key = 'CooldownBars', title = 'Cooldown Bars' },
+	{ page = 'CLASS RESOURCE', key = 'ClassResource', title = 'Class Resource' },
+	{ page = 'PANELS', key = 'Panels', title = 'Panels' },
+	{ page = 'FONTS', key = 'Fonts', title = 'Fonts' },
+	{ page = 'PREVIEW', key = 'Preview', title = 'Preview' },
+	{ page = 'AFK SCREEN', key = 'AfkScreen', title = 'AFK Screen' },
+	{ page = 'SYNC', key = 'Sync', title = 'Sync' },
+	{ page = 'ABOUT', key = 'About', title = 'About' },
+}
+Options.MODULE = Options.MODULES[1].key -- the first row (/banzai opens it)
+Options.BY_PAGE = {}
+for _, m in ipairs(Options.MODULES) do Options.BY_PAGE[m.page] = m end
 Options.registered = false
 
 local function Prebuilding()
@@ -37,17 +61,25 @@ local function Prebuilding()
 	return eui ~= nil and type(eui.IsSearchPrebuild) == 'function' and eui.IsSearchPrebuild() == true
 end
 
--- the visible page again (after Apply / Restore, or a choice that changes what a page says)
+-- the visible page again (after Apply / Restore, or a choice that changes what a page says): every BANZAI row's
+-- cached page is dropped (a choice on one page can change what another says), the one shown is built again
 local function Rebuild()
 	local eui = E.Global()
 	if not (eui and type(eui.GetPluginModuleKey) == 'function') then return end
-	local key = eui.GetPluginModuleKey(Options.PLUGIN, Options.MODULE)
-	if not key then return end
-	if type(eui.InvalidateModulePageCache) == 'function' then pcall(eui.InvalidateModulePageCache, eui, key) end
-	if type(eui.GetActiveModule) == 'function' and type(eui.RefreshPage) == 'function' then
-		local ok, active = pcall(eui.GetActiveModule, eui)
-		if ok and active == key then pcall(eui.RefreshPage, eui, true) end
+	local active
+	if type(eui.GetActiveModule) == 'function' then
+		local ok, key = pcall(eui.GetActiveModule, eui)
+		if ok then active = key end
 	end
+	local refresh = false
+	for _, m in ipairs(Options.MODULES) do
+		local key = eui.GetPluginModuleKey(Options.PLUGIN, m.key)
+		if key then
+			if type(eui.InvalidateModulePageCache) == 'function' then pcall(eui.InvalidateModulePageCache, eui, key) end
+			if active ~= nil and active == key then refresh = true end
+		end
+	end
+	if refresh and type(eui.RefreshPage) == 'function' then pcall(eui.RefreshPage, eui, true) end
 end
 Options.Rebuild = Rebuild
 
@@ -80,11 +112,18 @@ end
 -- One choice of the intent. While BANZAI is applied the BANZAI profile follows (a reload shows it on
 -- EllesmereUI's frames); BANZAI's own surfaces follow at once. In combat the choice is kept and the profile
 -- follows when combat ends.
+-- 1.1.0-dev14 the Player bars' choices made by the player (/banzaie frame, this page): kept by B.MigrateBars
+Options.BAR_KEYS = { playerBarFill = true, playerHealthColor = true, playerFrameArt = true }
 local function Choose(key, value)
 	local ok, err = Intent.Set(key, value)
 	if not ok then
 		B.Print(err)
 		return
+	end
+	if Options.BAR_KEYS[key] then
+		local db = B.DB()
+		if type(db.barChoices) ~= 'table' then db.barChoices = {} end
+		db.barChoices[key] = B.VERSION
 	end
 	if B.InCombat() then
 		ns.Presentation.Refresh('choice')
@@ -162,7 +201,14 @@ end
 local function Appearance(W, parent, y)
 	y = Header(W, parent, y, 'UNIT FRAME LAYOUT')
 	y = Pick(W, parent, y, 'frameStyle', Theme.FRAME_STYLE_ORDER, Theme.FRAME_STYLES,
-		'BANZAI Split: the identity hub between the health bar and the resource bar, on the centre line. BANZAI Classic: Player left and Target right, the resource under the health bar, the identity art at the outer end. A reload applies it.')
+		'BANZAI Split: the identity hub between the health bar and the resource bar, on the centre line. BANZAI Classic: Player left and Target right, the resource under the health bar, the identity art at the outer end. Shotokan (the Player only; the Target stays BANZAI Split): the class resource bar on top, the class emblem, one health bar under it in the same art frame. Shotokan Ghost: no emblem, a large faded class icon behind both bars. Shotokan Split: one row - the health bar in the spec\'s frame art on the left, the class emblem as the hub, the class resource bar on the right; the cast bar above the row or below it. BANZAI\'s own frames change at once; a reload applies it to EllesmereUI\'s.')
+	y = Range(W, parent, y, 'ghostOpacity')
+	y = Pick(W, parent, y, 'shotokanCast', Theme.CAST_PLACE_ORDER, Theme.CAST_PLACES, 'Shotokan Split: the cast bar above the row (health, emblem, resource) or below it, under the name line. The same as /banzaie frame castbar above | below. A reload applies it to EllesmereUI\'s cast bar.')
+	y = Pick(W, parent, y, 'emblemGap', Theme.EMBLEM_GAP_ORDER, Theme.EMBLEM_GAPS, 'Shotokan Split: the health and resource frames end at the class emblem\'s edge with the gap of 1.1.0, or their art touches the round emblem. The same as /banzaie frame emblem gap | touch.')
+	y = Header(W, parent, y, 'PLAYER BARS')
+	y = Pick(W, parent, y, 'playerHealthColor', Theme.HEALTH_COLOR_ORDER, Theme.HEALTH_COLORS, 'The Player health fill of the Shotokan layouts. Class colour: each class in its own colour (a Paladin pink). BANZAI pink: that pink on every class. The same as /banzaie frame health class | banzai.')
+	y = Pick(W, parent, y, 'playerBarFill', Theme.BAR_FILL_ORDER, Theme.BAR_FILLS, 'Slashes and class art (the default): BANZAI\'s slash sheet over the health fill in its colour, the fill following the frame\'s inner border, and the painted fill of the class art in the resource bar. Slashes: the same health fill; the class resource bar one smooth surface in its power colour. Clean: one smooth surface in the health bar too. The same as /banzaie frame fill art | slashes | clean.')
+	y = Pick(W, parent, y, 'playerFrameArt', Theme.FRAME_ART_ORDER, Theme.FRAME_ARTS, 'Class frames: the frame art of the specialisation around the Player health and resource bars wherever a clean bar fits in it. Neutral BANZAI frame: the same plain BANZAI frame on every class. The same as /banzaie frame art class | neutral.')
 	y = Header(W, parent, y, 'FRAME THEME')
 	y = Pick(W, parent, y, 'gradient', Theme.GRADIENT_ORDER, Theme.GRADIENTS, 'The direction of the frame gradient: BANZAI\'s bamboo, the button borders, the bottom strip\'s edge, the unit frame borders. Details keeps its own.')
 	y = Range(W, parent, y, 'intensity')
@@ -180,6 +226,17 @@ local function Appearance(W, parent, y)
 	y = Flag(W, parent, y, 'logo')
 	y = Flag(W, parent, y, 'combatLogo', 'Combat logo (BANZAI Classic)')
 	y = Flag(W, parent, y, 'targetPlate')
+	-- 1.1.0-dev11: the target stands out (the same as /banzaie target ...)
+	y = Header(W, parent, y, 'TARGET VISIBILITY')
+	y = Flag(W, parent, y, 'targetFocus', 'Target and focus highlight (nameplates)')
+	y = Range(W, parent, y, 'targetScale')
+	y = Range(W, parent, y, 'nonTargetAlpha')
+	y = Pick(W, parent, y, 'targetGlow', Theme.TARGET_GLOW_ORDER, Theme.TARGET_GLOWS, 'The colour of the ring and glow around the target\'s nameplate (EllesmereUI\'s plate, or the game\'s own where EllesmereUI has not taken it over), of the big arrow above it and of the ring around the targeted arena enemy frame. Never the class colour: in an arena or a battleground the game hides an enemy\'s class from an addon. The focus has its own colour.')
+	y = Flag(W, parent, y, 'targetArrow')
+	y = Pick(W, parent, y, 'targetArrowStyle', Theme.TARGET_ARROW_ORDER, Theme.TARGET_ARROWS, 'The arrow above the target\'s nameplate, in the glow colour with a thin dark outline: a sleek chevron (the default), a notched arrowhead, or the block arrow. The same as /banzai target arrowstyle chevron | arrowhead | classic.')
+	y = Flag(W, parent, y, 'enemyPlates')
+	y = Range(W, parent, y, 'plateHeight')
+	y = Flag(W, parent, y, 'arenaHighlight')
 	y = Header(W, parent, y, 'WHAT BANZAI COVERS')
 	y = Flag(W, parent, y, 'layout', 'The BANZAI composition (sizes and places)')
 	y = Flag(W, parent, y, 'panels', 'Chat, damage meter and quest tracker material')
@@ -267,7 +324,10 @@ local function Panels(W, parent, y)
 	y = Header(W, parent, y, 'DETAILS')
 	y = Flag(W, parent, y, 'meterPanel')
 	y = Pick(W, parent, y, 'detailsStyle', Theme.DETAILS_STYLE_ORDER, Theme.DETAILS_STYLES,
-		'BANZAI Current: the meter rows as Details has them. BANZAI Compact: thin class-coloured bars with a small round class disc at the start of each row, the name above the bar, the value large at the right. Details stays the meter: only its own row settings are set, and BANZAI Current or Restore Pre-Banzai puts them back.')
+		'BANZAI Weave: the rows are the unit frames\' health bars - the weave in the class colour on the dark empty tone, six rows in both windows, larger text. BANZAI Current: the meter rows as Details has them. BANZAI Compact: thin class-coloured bars with a small round class disc at the start of each row, the name above the bar, the value large at the right. Details stays the meter: only its own row settings are set, and BANZAI Current or Restore Pre-Banzai puts them back.')
+	-- 1.1.0-dev11: the meters start afresh with a match; only windows 1 and 2 are BANZAI's meter (the same as /banzaie meter ...)
+	y = Flag(W, parent, y, 'meterAutoReset')
+	y = Flag(W, parent, y, 'meterExtraWindows')
 	y = Header(W, parent, y, 'MINIMAP')
 	y = Flag(W, parent, y, 'minimapPanel')
 	y = Flag(W, parent, y, 'zoneLabel')
@@ -299,6 +359,8 @@ local function Panels(W, parent, y)
 	y = Flag(W, parent, y, 'panelTips')
 	y = Flag(W, parent, y, 'panelTipsCombat', 'Also in combat')
 	y = Pick(W, parent, y, 'panelTipAnchor', Theme.TIP_ANCHOR_ORDER, Theme.TIP_ANCHORS, nil, 'Anchor')
+	-- 1.1.0-dev10: the CONQUEST tooltip's weapon token line (the same as /banzaie conquest weapon <amount>)
+	y = Range(W, parent, y, 'conquestWeapon')
 	return y
 end
 
@@ -341,6 +403,36 @@ local function CooldownBars(W, parent, y)
 	y = Range(W, parent, y, 'cdDefensiveCount')
 	y = TrackedRows(W, parent, y, 'defensive')
 	y = Note(parent, y, { 'The spells listed are the ones this character knows. Without a choice of yours BANZAI tracks the first of them, up to "bars at most".' })
+	return y
+end
+
+-- 1.1.0 the class resource bar (Resource.lua). Every row is one choice of the intent; the presets and the
+-- position reset are buttons over the same choices.
+local function ClassResource(W, parent, y)
+	y = Header(W, parent, y, 'CLASS RESOURCE BAR')
+	y = Note(parent, y, ns.Resource.Lines())
+	y = Pick(W, parent, y, 'resourceStyle', Theme.RESOURCE_STYLE_ORDER, Theme.RESOURCE_STYLES,
+		'BANZAI custom: your class resource in BANZAI\'s own bar art - pips for a counted resource, the class art around the power bar otherwise. Normal: EllesmereUI\'s own Resource Bars, exactly as they were. A reload applies the change.')
+	y = Header(W, parent, y, 'SIZE')
+	y = Range(W, parent, y, 'resourceScale')
+	for _, preset in ipairs(Theme.RESOURCE_PRESETS) do
+		y = Press(W, parent, y, preset[2], function() Choose('resourceScale', preset[3]) end)
+	end
+	y = Header(W, parent, y, 'PLACE AND VISIBILITY')
+	y = Note(parent, y, { 'Move the bar in EllesmereUI\'s Unlock Mode: it is the element "BANZAI Class Resource".' })
+	y = Press(W, parent, y, 'Reset the resource bar position', function() ns.Resource.ResetPosition() end)
+	y = Flag(W, parent, y, 'resourceCombatOnly')
+	y = Flag(W, parent, y, 'splitPower')
+	y = Note(parent, y, { 'Off: BANZAI\'s bar owns your power - the BANZAI SPLIT Player frame shows health on both halves, and the bar always shows the primary power (with a pip row: the power strip below). On: the split Player frame keeps its resource half.' })
+	y = Header(W, parent, y, 'PRIMARY POWER WITH A PIP ROW')
+	y = Note(parent, y, { 'Where a pip row shows your primary power (mana, energy): as a thin fill inside the frame\'s own trough, in a small frame of the same art below, or not at all.' })
+	y = Press(W, parent, y, 'Power strip: inside the frame', function() ns.Resource.SetStrip('INSIDE') end)
+	y = Press(W, parent, y, 'Power strip: small frame below', function() ns.Resource.SetStrip('BELOW') end)
+	y = Press(W, parent, y, 'Power strip: off', function() ns.Resource.SetStrip('OFF') end)
+	y = Press(W, parent, y, 'Small frame below: number on / off', function() ns.Resource.SetStrip(nil, not ns.Resource.StripNumber()) end)
+	y = Header(W, parent, y, 'CLASSES')
+	for _, row in ipairs(Theme.RESOURCE_CLASSES) do y = Flag(W, parent, y, row[2]) end
+	y = Note(parent, y, { 'A class that is switched off keeps EllesmereUI\'s own class resource bar. Every specialisation has a BANZAI bar of its own: the art follows the specialisation. Priest has no switch here and follows the style.' })
 	return y
 end
 
@@ -500,6 +592,7 @@ end
 
 -- the switches of BANZAI's own surfaces: { intent key, label } (every one is a row on a page above)
 Options.SURFACES = {
+	{ 'targetFocus', 'Target and focus highlight (nameplates)' }, -- 1.1.0-dev11
 	{ 'layout', 'The BANZAI composition (sizes and places)' },
 	{ 'classArt', 'Identity art on Player / Target' },
 	{ 'declutter', 'Hide what BANZAI UI does not show (Cooldown Manager bars, action bars 3 - 8, micro / bag / XP bars)' },
@@ -548,7 +641,7 @@ local function About(W, parent, y)
 	return y
 end
 
-Options.BUILDERS = { HOME = Home, APPEARANCE = Appearance, ['UNIT FRAMES'] = UnitFrames, ['ACTION BARS'] = ActionBars, ['COOLDOWN BARS'] = CooldownBars, PANELS = Panels, FONTS = Fonts,
+Options.BUILDERS = { HOME = Home, APPEARANCE = Appearance, ['UNIT FRAMES'] = UnitFrames, ['ACTION BARS'] = ActionBars, ['COOLDOWN BARS'] = CooldownBars, ['CLASS RESOURCE'] = ClassResource, PANELS = Panels, FONTS = Fonts,
 	PREVIEW = PreviewPage, ['AFK SCREEN'] = AfkPage, SYNC = SyncPage, ABOUT = About }
 
 function Options.BuildPage(pageName, parent, yOffset)
@@ -560,19 +653,21 @@ function Options.BuildPage(pageName, parent, yOffset)
 	return math.abs(y)
 end
 
-function Options.Spec()
+-- one BANZAI page as a module of the section: a row in the left nav, its one tab named as the row
+function Options.Module(m)
 	return {
-		label = 'BANZAI',
-		modules = {
-			{
-				key = Options.MODULE,
-				title = 'BANZAI UI',
-				description = B.Title(),
-				pages = Options.PAGES,
-				buildPage = Options.BuildPage,
-			},
-		},
+		key = m.key,
+		title = m.title,
+		description = B.Title(),
+		pages = { m.title },
+		buildPage = function(_, parent, yOffset) return Options.BuildPage(m.page, parent, yOffset) end,
 	}
+end
+
+function Options.Spec()
+	local modules = {}
+	for i, m in ipairs(Options.MODULES) do modules[i] = Options.Module(m) end
+	return { label = 'BANZAI', modules = modules }
 end
 
 -- Registers the section once. false when this EllesmereUI has no plugin pages (then /banzai is the door).
@@ -583,11 +678,13 @@ function Options.Register()
 	return Options.registered
 end
 
+-- opens BANZAI's row for a page (HOME ... ABOUT; anything else: HOME)
 function Options.Open(page)
 	if not (Options.registered and E.Has('OpenPlugin')) then return false end
 	if B.InCombat() then
 		B.Print('EllesmereUI\'s options do not open in combat.')
 		return true
 	end
-	return E.OpenPlugin(Options.PLUGIN, Options.MODULE, page)
+	local m = Options.BY_PAGE[page] or Options.MODULES[1]
+	return E.OpenPlugin(Options.PLUGIN, m.key, m.title)
 end

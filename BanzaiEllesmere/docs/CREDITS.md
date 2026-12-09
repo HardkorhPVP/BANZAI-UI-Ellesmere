@@ -5,6 +5,11 @@
 BANZAI UI is created and maintained by **Darren (HARDKORH)**. The bamboo construction, BANZAI Weave, the
 BANZAI branding and the original class identity artwork for all thirteen classes are Darren's own work.
 
+The class resource bar artwork (`media/BanzaiResource`) is Darren's own: cut from his own three bar sheets (the
+original class sheet and the two all-specialisation sheets, Part 1 and Part 2), which he made with Google Gemini.
+It is not redrawn: the background was removed, the bars were sized for the game, sharpened and given one slightly
+worn finish, and the short Shadow Priest bar was laid out to full width from its own end caps and rail.
+
 ## Separate projects
 
 This edition runs on top of, and does not include, the following. Each is a separate project by its own

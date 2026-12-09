@@ -33,7 +33,9 @@ ns.Panels = Panels
 
 -- gutters between a stalk's inner edge and the content (BANZAI UI 1.5.3, Compat.FILL / BUFFS / DETAILS)
 Panels.CHAT = { gutter = 4, tabRow = 24, tabLift = 2, drop = 2 }
-Panels.METER = { width = 224.655, height = 128, gap = 15, right = -29.995, bottom = 42, gutter = 4, top = 12, frameWidth = 493.31, frameHeight = 161 }
+-- 1.1.0-dev4: pad - the two meter windows stand `pad` inside the bamboo on every side, and twice that apart
+-- (the divider's gutter): Panels.MeterGeometry. width / gap / right place the FRAME, as they always did.
+Panels.METER = { width = 224.655, height = 128, gap = 15, right = -29.995, bottom = 42, gutter = 4, top = 12, frameWidth = 493.31, frameHeight = 161, pad = 6 }
 Panels.BUFFS = { pad = 5, padBottom = 18 }
 Panels.MINIMAP = { zoneGap = 5, zoneSize = 16, zoneHeight = 18 }
 Panels.OBJECTIVES = { pad = 8, top = 24, edge = 2, strips = 4, titleSize = 14 }
@@ -656,6 +658,61 @@ local function DetailsWindow(index)
 end
 Panels.DetailsWindow = DetailsWindow
 
+-- 1.1.0-dev8 A SECRET SIZE. On the Midnight client a frame's width or height can be a SECRET number (a frame sized or
+-- anchored from a secret value: Details' rows and its tooltip in and after a fight or a battleground; an anchor
+-- stays secret until it is set again - Details' own note, Libs/DF/cooltip.lua). Most of Details' window frames
+-- carry the game's BackdropTemplate, whose size handler does arithmetic on the frame's width
+-- (Blizzard_SharedXML/Backdrop.lua: SetupTextureCoordinates) and raises on a secret one - the Lua error of the dev6
+-- live test, right after a battleground. "Out of combat" is not "no secrets", so BANZAI asks the frames themselves:
+-- while a window, its background or one of its rows reads a secret size, BANZAI writes NOTHING to Details (no
+-- place, no size, no row setting, no skin call, nothing given back), keeps what it owes, and the slow look does the
+-- work once the sizes are plain again (Panels.MeterWatch). Nothing is compared or computed with such a value.
+local function SecretSize(frame)
+	if type(frame) ~= 'table' then return false end
+	for _, method in ipairs({ 'GetWidth', 'GetHeight' }) do
+		if type(frame[method]) == 'function' then
+			local ok, value = pcall(frame[method], frame)
+			if ok and Theme.IsSecret(value) then return true end
+		end
+	end
+	if type(frame.IsAnchoringSecret) == 'function' then
+		local ok, value = pcall(frame.IsAnchoringSecret, frame)
+		if ok and (Theme.IsSecret(value) or value == true) then return true end
+	end
+	return false
+end
+Panels.SecretSize = SecretSize
+
+-- does a Details window BANZAI would write to read a secret size now?
+function Panels.DetailsSecret()
+	if not Panels.DetailsLoaded() then return false end
+	for index = 1, 2 do
+		local instance, base = DetailsWindow(index)
+		if instance then
+			if SecretSize(base) or SecretSize(instance.bgdisplay) then return true end
+			if type(instance.barras) == 'table' then
+				for _, line in ipairs(instance.barras) do
+					if type(line) == 'table' and (SecretSize(line) or SecretSize(line.border)) then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- may BANZAI write to Details now? Not in combat, and not while a secret size is in play (then it is owed:
+-- Panels.meterHeld, met by the slow look). Every write to Details in this file asks here first.
+Panels.holds, Panels.releases = 0, 0
+function Panels.DetailsBusy()
+	if B.InCombat() then return true end
+	if Panels.DetailsSecret() then
+		if not Panels.meterHeld then Panels.holds = Panels.holds + 1 end
+		Panels.meterHeld = true
+		return true
+	end
+	return false
+end
+
 -- what a Details window shows: 1 damage, 2 healing, 3 resources, 4 utility
 local ATTRIBUTE_TITLES = { 'DAMAGE', 'HEALING', 'RESOURCES', 'UTILITY' }
 local function DetailsTitleKey(index)
@@ -675,12 +732,26 @@ function Panels.WindowScale(base)
 	return scale
 end
 
+-- 1.1.0-dev4 where the two meter windows stand inside the frame, in BANZAI units: the same padding left, right, top,
+-- bottom and beside the divider, both windows the same size. inset: the bamboo's depth (Chassis.Inset).
+-- right1 / right2: each window's right edge from the screen's right edge; bottom: above the frame's own place.
+function Panels.MeterGeometry(inset)
+	local M = Panels.METER
+	inset = (type(inset) == 'number' and inset > 0) and inset or (Chassis.PANEL.outer + Chassis.PANEL.stalk)
+	local frameRight = M.right - M.width - M.gap / 2 + M.frameWidth / 2
+	local gap = 2 * M.pad
+	local width = (M.frameWidth - 2 * inset - 2 * M.pad - gap) / 2
+	local height = M.frameHeight - 2 * inset - 2 * M.pad
+	local right2 = frameRight - inset - M.pad
+	return { width = width, height = height, gap = gap, right2 = right2, right1 = right2 - width - gap, bottom = M.bottom + M.pad }
+end
+
 -- Places the two Details windows side by side in BANZAI's composition, through Details' own window API.
 -- Where each window was before BANZAI first moved it is kept (BanzaiEllesmereDB.state.details) and put back
 -- by Panels.RestoreDetails. Out of combat only; a Details without this API is left alone.
 function Panels.PlaceDetails(k)
-	if not Panels.DetailsLoaded() or B.InCombat() then return 0 end
-	local M = Panels.METER
+	if not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
+	local M = Panels.MeterGeometry(Panels.meter and Chassis.Inset(Panels.meter) or nil)
 	local state = ns.Apply.State()
 	state.details = state.details or {}
 	local placed = 0
@@ -690,12 +761,12 @@ function Panels.PlaceDetails(k)
 			if not state.details[index] then
 				local kept = { }
 				local okP, point, _, relPoint, x, y = pcall(base.GetPoint, base, 1)
-				if okP and type(point) == 'string' and type(x) == 'number' and type(y) == 'number' then kept.point, kept.relPoint, kept.x, kept.y = point, relPoint, x, y end
+				if okP and type(point) == 'string' and type(x) == 'number' and type(y) == 'number' and not Theme.IsSecret(x) and not Theme.IsSecret(y) then kept.point, kept.relPoint, kept.x, kept.y = point, relPoint, x, y end
 				local w, h = base:GetWidth(), base:GetHeight()
-				if type(w) == 'number' and type(h) == 'number' then kept.w, kept.h = w, h end
+				if type(w) == 'number' and type(h) == 'number' and not Theme.IsSecret(w) and not Theme.IsSecret(h) then kept.w, kept.h = w, h end
 				state.details[index] = kept
 			end
-			local right = (index == 2) and M.right or (M.right - M.width - M.gap)
+			local right = (index == 2) and M.right2 or M.right1
 			-- a Details window may carry a scale of its own (BANZAI's Details profile: 0.75): its size and its
 			-- offsets are in its own units
 			local own = Panels.WindowScale(base)
@@ -719,7 +790,7 @@ end
 -- window's rows were before BANZAI Compact is kept (BanzaiEllesmereDB.state.detailsRows) and put back by
 -- BANZAI Current and by Restore Pre-Banzai. Out of combat only.
 Panels.DETAILS_COMPACT = { rowHeight = 4, rowGap = 14, rowOffset = -15, iconOffset = 14, iconX = 0, iconY = 5, nameX = 21, nameSize = 12, valueSize = 13, textY = 1 }
-Panels.DETAILS_ROW_KEYS = { 'height', 'space', 'row_offsets', 'icon_file', 'no_icon', 'start_after_icon', 'icon_size_offset', 'icon_offset', 'icon_mask', 'use_spec_icons', 'texts' }
+Panels.DETAILS_ROW_KEYS = { 'height', 'space', 'row_offsets', 'icon_file', 'no_icon', 'start_after_icon', 'icon_size_offset', 'icon_offset', 'icon_mask', 'use_spec_icons', 'spec_file', 'texts' }
 Panels.DETAILS_DISCS = Theme.MEDIA .. 'BanzaiClassDiscs'
 
 local function CompactText(point, relativePoint, x, justifyH, size, byClass, gap)
@@ -755,40 +826,207 @@ function Panels.DetailsCompactRow(row)
 	return row
 end
 
+-- 1.1.0-dev4 BANZAI Weave (the default): the meter rows are the unit frames' health bars - BANZAI Smooth in the
+-- actor's class colour under BANZAI's own 1:1 strand sheet (Weave.lua: the same file, one texel a screen pixel,
+-- over the filled and the empty part alike), on the unit frames' dark empty tone. Both windows get the SAME row
+-- height, spacing and row count (Panels.MeterRows, from the window's own height), larger text in BANZAI's
+-- Information Font: rank and name left, total and per-second right, each `pad` clear of the bar's ends.
+-- rows: how many fit; gap: between two; slack: kept free so the last row always fits; font / pad: BANZAI units.
+Panels.DETAILS_WEAVE = { rows = 6, gap = 2, slack = 2, font = 12, pad = 5 }
+-- 1.1.0-dev5 the row's icon: the actor's specialisation icon where Details knows it, else its class icon - Details'
+-- own two sheets (64-texel cells), a square of the row's own height at the row's start, the bar after it
+Panels.DETAILS_ICONS = { class = [[Interface\AddOns\Details\images\classes_small]], spec = [[Interface\AddOns\Details\images\spec_icons_normal]] }
+Panels.DETAILS_WEAVE_KEYS = { 'texture', 'texture_custom', 'texture_class_colors', 'alpha', 'texture_background', 'texture_background_class_color', 'fixed_texture_background_color',
+	'backdrop', 'font_size', 'textL_show_number', 'textR_show_data', 'textR_bracket', 'textR_separator', 'fixed_text_color' }
+Panels.DETAILS_NEUTRAL = { 'PET', 'UNKNOW', 'UNGROUPPLAYER' } -- Details' class tokens of a row without a class
+
+-- the row height and the gap for a window `height` high, both in the window's own units (f: BANZAI unit -> window
+-- unit): exactly W.rows rows fit, whatever the window's scale
+function Panels.MeterRows(height, f)
+	local W = Panels.DETAILS_WEAVE
+	f = (type(f) == 'number' and f > 0) and f or 1
+	local gap = W.gap * f
+	local pitch = (height - W.slack * f) / W.rows
+	return math.max(1, pitch - gap), gap
+end
+
+local function WeaveText(point, x, justifyH, size, gap)
+	return {
+		anchor = { point = point, relativeTo = 'statusbar', relativePoint = point, x = x, y = 0, gap = gap },
+		justifyH = justifyH, justifyV = 'middle',
+		font = { size = size, face = Media.InfoFont(), outline = 'OUTLINE' },
+		shadow = { color = { 0, 0, 0, 1 }, offset = { 1, -1 } },
+		color = { byClass = false, fixed = { Theme.INK[1], Theme.INK[2], Theme.INK[3], 1 } },
+	}
+end
+
+function Panels.DetailsWeaveRow(row, height, f)
+	local W = Panels.DETAILS_WEAVE
+	f = (type(f) == 'number' and f > 0) and f or 1
+	local rowHeight, gap = Panels.MeterRows(height, f)
+	local smooth = Theme.BAR_TEXTURES.SMOOTH.label
+	local empty = Theme.WeaveEmptyTone()
+	local size, pad = W.font * f, W.pad * f
+	row.height = rowHeight
+	row.space = type(row.space) == 'table' and B.Copy(row.space) or {}
+	row.space.between, row.space.left, row.space.right = gap, 0, 0
+	row.row_offsets = { left = 0, right = 0, top = 0, bottom = 0 }
+	row.texture, row.texture_custom, row.texture_class_colors, row.alpha = smooth, '', true, 1
+	row.texture_background, row.texture_background_class_color = smooth, false
+	row.fixed_texture_background_color = { empty[1], empty[2], empty[3], 1 }
+	-- 1.1.0-dev5 the class icons are back: the specialisation's icon where Details has it, a square of the row's height
+	row.no_icon, row.start_after_icon = false, true
+	row.icon_file, row.use_spec_icons, row.spec_file = Panels.DETAILS_ICONS.class, true, Panels.DETAILS_ICONS.spec
+	row.icon_size_offset, row.icon_offset, row.icon_mask = 0, { 0, 0 }, ''
+	if type(row.backdrop) == 'table' then
+		row.backdrop = B.Copy(row.backdrop)
+		row.backdrop.enabled = false
+	end
+	row.font_size = size
+	row.textL_show_number = true
+	row.textR_show_data = { true, true, false }
+	row.textR_bracket, row.textR_separator = '(', 'NONE'
+	row.fixed_text_color = { Theme.INK[1], Theme.INK[2], Theme.INK[3], 1 }
+	row.texts = {
+		[1] = WeaveText('left', pad, 'left', size),
+		[2] = WeaveText('right', -73 * f - pad, 'right', size, -4 * f),
+		[3] = WeaveText('right', -38 * f - pad, 'right', size, -4 * f),
+		[4] = WeaveText('right', -pad, 'right', size),
+		__version = 1,
+	}
+	return row
+end
+
+-- is this window's row table still what BANZAI Weave set (a Details skin or profile change writes its own)?
+function Panels.DetailsWeaveHolds(row, height, f)
+	local rowHeight = Panels.MeterRows(height, f)
+	local text = type(row.texts) == 'table' and row.texts[4] or nil
+	return type(row.height) == 'number' and math.abs(row.height - rowHeight) < 0.05 and row.texture == Theme.BAR_TEXTURES.SMOOTH.label
+		and row.texture_class_colors == true and row.no_icon == false and row.use_spec_icons == true and row.icon_file == Panels.DETAILS_ICONS.class
+		and type(text) == 'table' and type(text.font) == 'table' and text.font.face == Media.InfoFont()
+end
+
+-- A row without a class is a neutral BANZAI tone, never white: Details' own colour table for those tokens (its
+-- profile's class_colors), what it held kept (BanzaiEllesmereDB.state.detailsColors) and given back.
+function Panels.NeutralRows(on)
+	local colors = type(_G.Details) == 'table' and _G.Details.class_colors or nil
+	local state = ns.Apply.State()
+	if type(colors) ~= 'table' then return 0 end
+	local n = 0
+	if on then
+		state.detailsColors = state.detailsColors or {}
+		for _, token in ipairs(Panels.DETAILS_NEUTRAL) do
+			if state.detailsColors[token] == nil then state.detailsColors[token] = (type(colors[token]) == 'table') and B.Copy(colors[token]) or false end
+			local c, tone = colors[token], Theme.NEUTRAL_ROW
+			if not (type(c) == 'table' and c[1] == tone[1] and c[2] == tone[2] and c[3] == tone[3]) then
+				colors[token] = { tone[1], tone[2], tone[3], 1 }
+				n = n + 1
+			end
+		end
+	elseif type(state.detailsColors) == 'table' then
+		for token, kept in pairs(state.detailsColors) do
+			colors[token] = (type(kept) == 'table') and B.Copy(kept) or nil
+			n = n + 1
+		end
+		state.detailsColors = nil
+	end
+	return n
+end
+
+-- the strand sheet on every row a window has built so far (Details builds rows as it needs them: the meter's
+-- one-second look meets the new ones). Off: the sheets BANZAI put on are put away.
+function Panels.WeaveRows(on)
+	if not Panels.DetailsLoaded() then return 0 end
+	local n = 0
+	for index = 1, 2 do
+		local instance = DetailsWindow(index)
+		local rows = instance and instance.barras
+		if type(rows) == 'table' then
+			for i, line in ipairs(rows) do
+				local bar = type(line) == 'table' and line.statusbar or nil
+				if type(bar) == 'table' then
+					-- (a row that already carries its sheet is left alone: nothing is painted twice)
+					local entry = ns.Weave.Of(bar)
+					if on and not entry then entry = ns.Weave.Attach(bar, nil, 'details:' .. index .. ':' .. i) end
+					if entry then
+						if entry.shown ~= on then
+							entry.shown = on
+							ns.Weave.Paint(entry)
+						end
+						if on then n = n + 1 end
+					end
+				end
+			end
+		end
+	end
+	return n
+end
+
 local function RefreshRows(instance, row)
 	if type(instance.SetBarSettings) == 'function' then
 		local between = type(row.space) == 'table' and row.space.between or nil
-		pcall(instance.SetBarSettings, instance, row.height, nil, nil, nil, nil, nil, nil, nil, row.no_icon and '' or row.icon_file, row.start_after_icon, between, nil, row.icon_size_offset)
+		local class = (type(row.texture_class_colors) == 'boolean') and row.texture_class_colors or nil
+		local backClass = (type(row.texture_background_class_color) == 'boolean') and row.texture_background_class_color or nil
+		pcall(instance.SetBarSettings, instance, row.height, row.texture, class, nil, row.texture_background, backClass, nil, row.alpha, row.no_icon and '' or row.icon_file, row.start_after_icon, between, nil, row.icon_size_offset)
+		-- 1.1.0-dev5 the specialisation icons are a switch of Details' own (it starts or stops its spec tracking)
+		if type(instance.SetBarSpecIconSettings) == 'function' and type(row.use_spec_icons) == 'boolean' and not row.no_icon then
+			pcall(instance.SetBarSpecIconSettings, instance, row.use_spec_icons, row.spec_file, true)
+		end
 	elseif type(instance.InstanceRefreshRows) == 'function' then
 		pcall(instance.InstanceRefreshRows, instance)
 	end
 end
 
--- Returns how many windows were restyled.
+local function RowKeys()
+	local keys = {}
+	for _, key in ipairs(Panels.DETAILS_ROW_KEYS) do keys[#keys + 1] = key end
+	for _, key in ipairs(Panels.DETAILS_WEAVE_KEYS) do keys[#keys + 1] = key end
+	return keys
+end
+local function GiveBack(row, kept)
+	for key, had in pairs(kept.had) do
+		if had then row[key] = B.Copy(kept.values[key]) else row[key] = nil end
+	end
+end
+
+-- Returns how many windows were restyled. BANZAI Weave is laid again whenever Details wrote its own rows over it
+-- (a skin, a profile) or the window's height changed; what the rows were before BANZAI is kept once.
 function Panels.StyleDetails(style)
-	if not Panels.DetailsLoaded() or B.InCombat() then return 0 end
+	if not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
+	if style ~= 'WEAVE' and style ~= 'COMPACT' then style = 'CURRENT' end
 	local state = ns.Apply.State()
+	local k = Presentation.K() or 1
 	local n = 0
 	for index = 1, 2 do
-		local instance = DetailsWindow(index)
+		local instance, base = DetailsWindow(index)
 		local row = instance and instance.row_info
 		if type(row) == 'table' then
 			local kept = type(state.detailsRows) == 'table' and state.detailsRows[index] or nil
-			if style == 'COMPACT' and not kept then
-				kept = { values = {}, had = {} }
-				for _, key in ipairs(Panels.DETAILS_ROW_KEYS) do
-					kept.had[key] = row[key] ~= nil
-					kept.values[key] = B.Copy(row[key])
+			local height = base.GetHeight and base:GetHeight() or nil
+			if type(height) ~= 'number' or Theme.IsSecret(height) or height < 1 then height = Panels.METER.height end
+			local f = k / Panels.WindowScale(base)
+			if style ~= 'CURRENT' then
+				local held = kept ~= nil and (kept.style or 'COMPACT') == style
+				if held and style == 'WEAVE' and not Panels.DetailsWeaveHolds(row, height, f) then held = false end
+				if not held then
+					if kept then
+						GiveBack(row, kept) -- from one BANZAI style to the other: over the rows as they were
+					else
+						kept = { values = {}, had = {} }
+						for _, key in ipairs(RowKeys()) do
+							kept.had[key] = row[key] ~= nil
+							kept.values[key] = B.Copy(row[key])
+						end
+						state.detailsRows = state.detailsRows or {}
+						state.detailsRows[index] = kept
+					end
+					kept.style = style
+					if style == 'WEAVE' then Panels.DetailsWeaveRow(row, height, f) else Panels.DetailsCompactRow(row) end
+					RefreshRows(instance, row)
+					n = n + 1
 				end
-				state.detailsRows = state.detailsRows or {}
-				state.detailsRows[index] = kept
-				Panels.DetailsCompactRow(row)
-				RefreshRows(instance, row)
-				n = n + 1
-			elseif style ~= 'COMPACT' and kept then
-				for _, key in ipairs(Panels.DETAILS_ROW_KEYS) do
-					if kept.had[key] then row[key] = B.Copy(kept.values[key]) else row[key] = nil end
-				end
+			elseif kept then
+				GiveBack(row, kept)
 				state.detailsRows[index] = nil
 				RefreshRows(instance, row)
 				n = n + 1
@@ -796,13 +1034,406 @@ function Panels.StyleDetails(style)
 		end
 	end
 	if type(state.detailsRows) == 'table' and next(state.detailsRows) == nil then state.detailsRows = nil end
+	Panels.NeutralRows(style == 'WEAVE')
+	Panels.WeaveRows(style == 'WEAVE')
 	return n
 end
 
-function Panels.RestoreDetails()
-	Panels.StyleDetails('CURRENT') -- the rows as they were before BANZAI Compact
+-- 1.1.0-dev5 THE ART OF A DETAILS WINDOW. What the live test of dev4 showed behind and above the rows was not a
+-- setting dev4 had missed but the window's SKIN ART, which no Details setting switches off as a whole:
+--   cabecalho.top_bg / ball / ball_r / emenda   the skin's header ("ElvUI Style II": an opaque dark strip) - it is
+--                                               drawn ABOVE the window's top edge, across BANZAI's bamboo header,
+--                                               its two end pieces meeting between the windows
+--   wallpaper                                   the skin's wallpaper (on at 80 % in that skin): the flat dark slab
+--   barra_esquerda / barra_direita / barra_fundo   the skin's side bars
+--   titleBar, rodape.*                          the title bar frame and the footer art
+--   cabecalho.atributo_icon                     the round attribute icon. HideMainIcon(true) hides it once; Details'
+--                                               own later refreshes (ChangeIcon at the end of ChangeSkin, its window
+--                                               alpha and fade code) set its texture, parent and alpha again without
+--                                               asking hide_icon - and dev4 never called HideMainIcon at all where
+--                                               the profile already said hide_icon = true
+-- Inside BANZAI's meter frame each of these regions is put away (hidden, alpha 0) and HELD: a hook on the region's
+-- own Show / SetShown / SetAlpha puts it away again the moment Details touches it - after Details' own refresh,
+-- with no polling. Nothing of Details' settings is written for this: its profile keeps its wallpaper, side bars
+-- and skin. Given back (Panels.ReleaseArt: Restore Pre-Banzai, the meter frame switched off): the hold is let go,
+-- every region gets the visibility and alpha it had, and Details draws its skin again itself (ChangeSkin).
+-- The hooks are on Details' own regions (an addon's plain textures and frames): nothing of the game is hooked.
+Panels.DETAILS_ART = {
+	{ 'cabecalho', 'atributo_icon' }, { 'cabecalho', 'ball' }, { 'cabecalho', 'ball_r' }, { 'cabecalho', 'emenda' }, { 'cabecalho', 'top_bg' },
+	{ 'wallpaper' }, { 'barra_esquerda' }, { 'barra_direita' }, { 'barra_fundo' }, { 'titleBar' },
+	{ 'rodape', 'esquerdo' }, { 'rodape', 'direita' }, { 'rodape', 'top_bg' },
+}
+local quiet = setmetatable({}, { __mode = 'k' }) -- [region] = { on, shown, alpha, hooked }: BANZAI's own book, nothing is written onto a region
+
+local function ArtRegion(base, path)
+	local at = base
+	for _, key in ipairs(path) do
+		if type(at) ~= 'table' then return nil end
+		at = at[key]
+	end
+	return (type(at) == 'table' and type(at.SetAlpha) == 'function' and type(at.Hide) == 'function') and at or nil
+end
+
+-- is a region drawn now?
+local function Loud(region)
+	local okS, shown = pcall(region.IsShown, region)
+	local okA, alpha = pcall(region.GetAlpha, region)
+	if okS and shown == false then return false end
+	if okA and type(alpha) == 'number' and not Theme.IsSecret(alpha) and alpha <= 0 then return false end
+	return true
+end
+
+-- puts a held region away (also what the hooks call: Details has just shown it or given it an alpha)
+local function Still(region)
+	local q = quiet[region]
+	if not (q and q.on) or q.busy then return end
+	q.busy = true
+	pcall(region.SetAlpha, region, 0)
+	pcall(region.Hide, region)
+	q.busy = false
+end
+
+local function Guard(region, q)
+	if q.hooked ~= nil then return q.hooked end
+	q.hooked = false
+	if type(hooksecurefunc) ~= 'function' then return false end
+	q.hooked = pcall(function()
+		for _, method in ipairs({ 'Show', 'SetShown', 'SetAlpha' }) do
+			if type(region[method]) == 'function' then hooksecurefunc(region, method, Still) end
+		end
+	end)
+	return q.hooked
+end
+
+-- every art region of a window that is there, in order
+function Panels.DetailsArt(instance)
+	local out = {}
+	local base = type(instance) == 'table' and instance.baseframe or nil
+	if type(base) ~= 'table' then return out end
+	for _, path in ipairs(Panels.DETAILS_ART) do
+		local region = ArtRegion(base, path)
+		if region then out[#out + 1] = region end
+	end
+	return out
+end
+
+-- how many art regions of a window are drawn now (0: BANZAI's glass is the only background)
+function Panels.LoudArt(instance)
+	local n = 0
+	for _, region in ipairs(Panels.DetailsArt(instance)) do
+		if Loud(region) then n = n + 1 end
+	end
+	return n
+end
+
+-- puts a window's art away and holds it there. Returns how many regions were drawn and are not any more.
+function Panels.QuietArt(instance)
+	local n = 0
+	for _, region in ipairs(Panels.DetailsArt(instance)) do
+		local q = quiet[region]
+		if not q then
+			local okS, shown = pcall(region.IsShown, region)
+			local okA, alpha = pcall(region.GetAlpha, region)
+			q = { shown = not (okS and shown == false), alpha = (okA and type(alpha) == 'number' and not Theme.IsSecret(alpha)) and alpha or 1 }
+			quiet[region] = q
+		end
+		q.on = true
+		Guard(region, q)
+		if Loud(region) then
+			Still(region)
+			n = n + 1
+		end
+	end
+	return n
+end
+
+-- lets a window's art go: every region as it was, then Details' own drawing of its skin
+function Panels.ReleaseArt(instance)
+	local n = 0
+	for _, region in ipairs(Panels.DetailsArt(instance)) do
+		local q = quiet[region]
+		if q and q.on then
+			q.on = false
+			pcall(region.SetAlpha, region, q.alpha)
+			pcall(region.SetShown, region, q.shown)
+			n = n + 1
+		end
+	end
+	if n > 0 and type(instance.ChangeSkin) == 'function' then pcall(instance.ChangeSkin, instance) end
+	return n
+end
+function Panels.ArtHeld(region) local q = quiet[region] return (q and q.on) and true or false end
+
+-- 1.1.0-dev4 what else of a Details window does not belong inside BANZAI's meter frame, each through Details' own
+-- window API, what it was kept (BanzaiEllesmereDB.state.detailsWindow) and given back by Panels.UndressDetails
+-- (Restore Pre-Banzai, BANZAI's meter frame switched off):
+--   the round attribute icon ("orb") that hangs over the window's top-left corner   HideMainIcon(true)
+--   the toolbar buttons: shown while the mouse is over the window, on its top edge  SetAutoHideMenu(true, true)
+--   Details' own title bar strip (it lies over the bamboo header)                    SetTitleBarSettings(false)
+--   its status bar under the rows (it cuts the bottom stalk)                         HideStatusBar()
+--   its own window background (BANZAI's glass is the one background, as in CHAT)     SetBackgroundAlpha(0)
+-- Laid again when Details switched one back (a skin change). Out of combat only.
+function Panels.DressDetails()
+	if not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
 	local state = ns.Apply.State()
-	if type(state.details) ~= 'table' or not Panels.DetailsLoaded() or B.InCombat() then return 0 end
+	local n = 0
+	for index = 1, 2 do
+		local instance = DetailsWindow(index)
+		if instance then
+			state.detailsWindow = state.detailsWindow or {}
+			local kept = state.detailsWindow[index]
+			if not kept then
+				local menu = type(instance.auto_hide_menu) == 'table' and instance.auto_hide_menu or {}
+				kept = { icon = instance.hide_icon and true or false, menuLeft = menu.left and true or false, menuRight = menu.right and true or false,
+					title = instance.titlebar_shown, status = instance.show_statusbar, alpha = instance.bg_alpha }
+				state.detailsWindow[index] = kept
+			end
+			local did = false
+			if instance.hide_icon ~= true and type(instance.HideMainIcon) == 'function' then pcall(instance.HideMainIcon, instance, true) did = true end
+			local menu = instance.auto_hide_menu
+			if type(menu) == 'table' and not menu.left and type(instance.SetAutoHideMenu) == 'function' then pcall(instance.SetAutoHideMenu, instance, true, true) did = true end
+			if instance.titlebar_shown == true and type(instance.SetTitleBarSettings) == 'function' then
+				pcall(instance.SetTitleBarSettings, instance, false)
+				if type(instance.RefreshTitleBar) == 'function' then pcall(instance.RefreshTitleBar, instance) end
+				did = true
+			end
+			if instance.show_statusbar == true and type(instance.HideStatusBar) == 'function' then pcall(instance.HideStatusBar, instance) did = true end
+			if type(instance.bg_alpha) == 'number' and instance.bg_alpha > 0 and type(instance.SetBackgroundAlpha) == 'function' then pcall(instance.SetBackgroundAlpha, instance, 0) did = true end
+			-- 1.1.0-dev5 the skin's own art (header strips, wallpaper, side bars, the icon): put away and held
+			if Panels.QuietArt(instance) > 0 then did = true end
+			if did then n = n + 1 end
+		end
+	end
+	return n
+end
+
+function Panels.UndressDetails()
+	local state = ns.Apply.State()
+	if type(state.detailsWindow) ~= 'table' or not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
+	local n = 0
+	for index, kept in pairs(state.detailsWindow) do
+		local instance = DetailsWindow(index)
+		if instance then
+			Panels.ReleaseArt(instance) -- 1.1.0-dev5 the skin's art first: Details draws it again itself
+			if (instance.hide_icon and true or false) ~= kept.icon and type(instance.HideMainIcon) == 'function' then pcall(instance.HideMainIcon, instance, kept.icon) end
+			local menu = instance.auto_hide_menu
+			if type(menu) == 'table' and ((menu.left and true or false) ~= kept.menuLeft) and type(instance.SetAutoHideMenu) == 'function' then pcall(instance.SetAutoHideMenu, instance, kept.menuLeft, kept.menuRight) end
+			if kept.title == true and instance.titlebar_shown ~= true and type(instance.SetTitleBarSettings) == 'function' then
+				pcall(instance.SetTitleBarSettings, instance, true)
+				if type(instance.RefreshTitleBar) == 'function' then pcall(instance.RefreshTitleBar, instance) end
+			end
+			if kept.status == true and instance.show_statusbar ~= true and type(instance.ShowStatusBar) == 'function' then pcall(instance.ShowStatusBar, instance) end
+			if type(kept.alpha) == 'number' and instance.bg_alpha ~= kept.alpha and type(instance.SetBackgroundAlpha) == 'function' then pcall(instance.SetBackgroundAlpha, instance, kept.alpha) end
+			n = n + 1
+		end
+	end
+	state.detailsWindow = nil
+	return n
+end
+
+-- 1.1.0-dev3 Details' own title text ("Damage Done", "Overall Healing Done": its attribute text, a setting of
+-- each window in the Details profile). BANZAI's DAMAGE / HEALING titles stand on the chassis' top stalk, so
+-- inside BANZAI's meter frame Details' own is switched off - through Details' own window API
+-- (instance:AttributeMenu), on every layout and again whenever Details switched it back on (a skin or profile
+-- change; the meter's one-second look). That it was on is kept (BanzaiEllesmereDB.state.detailsTitles) and given
+-- back by Panels.ShowDetailsTitles: Restore Pre-Banzai, and BANZAI's meter frame switched off. Out of combat only.
+local function TitleLabel(instance)
+	local label = instance.menu_attribute_string
+	if type(label) ~= 'table' then return nil end
+	return (type(label.widget) == 'table' and label.widget.SetShown) and label.widget or (label.SetShown and label or nil)
+end
+
+function Panels.HideDetailsTitles()
+	if not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
+	local state = ns.Apply.State()
+	local n = 0
+	for index = 1, 2 do
+		local instance = DetailsWindow(index)
+		local title = instance and instance.attribute_text
+		if type(title) == 'table' and title.enabled ~= false then
+			state.detailsTitles = state.detailsTitles or {}
+			state.detailsTitles[index] = true
+			if type(instance.AttributeMenu) == 'function' then pcall(instance.AttributeMenu, instance, false) end
+			-- a Details whose call failed or is not there: the setting, and its label put away
+			if title.enabled ~= false then
+				title.enabled = false
+				local label = TitleLabel(instance)
+				if label then pcall(label.SetShown, label, false) end
+			end
+			n = n + 1
+		end
+	end
+	return n
+end
+
+function Panels.ShowDetailsTitles()
+	local state = ns.Apply.State()
+	if type(state.detailsTitles) ~= 'table' or not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
+	local n = 0
+	for index in pairs(state.detailsTitles) do
+		local instance = DetailsWindow(index)
+		local title = instance and instance.attribute_text
+		if type(title) == 'table' then
+			if type(instance.AttributeMenu) == 'function' then pcall(instance.AttributeMenu, instance, true) end
+			if title.enabled ~= true then
+				title.enabled = true
+				local label = TitleLabel(instance)
+				if label then pcall(label.SetShown, label, true) end
+			end
+			n = n + 1
+		end
+	end
+	state.detailsTitles = nil
+	return n
+end
+
+-- 1.1.0-dev11 DETAILS WINDOWS 3 AND UP. BANZAI's meter is two Details windows: 1 (DAMAGE) and 2 (HEALING), inside
+-- its frame. Which windows are open is not part of a Details profile - Details keeps it per character
+-- (local_instances_config) - so a character that once ran a four-window layout (Darrenspala: the earlier
+-- "JiberishUI - Bushido Private" Details profile had four) still opens windows 3 and 4 under the two-window
+-- profile: two small Damage windows that BANZAI never placed or dressed, standing above its frame. While BANZAI's
+-- meter frame stands they are closed through Details' own window call (instance:ShutDown - the window is put on
+-- stand-by, nothing is deleted), and Details then remembers them closed for that character. Which ones BANZAI
+-- closed is kept per character (BanzaiEllesmereDB.state.detailsExtra) and opened again by Restore Pre-Banzai,
+-- by switching BANZAI's meter frame off, or by intent.meterExtraWindows. Never in combat, never while a size is
+-- secret (Panels.DetailsBusy).
+Panels.DETAILS_MAX = 10
+local function DetailsInstance(index)
+	local ok, instance = pcall(_G.Details.GetInstance, _G.Details, index)
+	return (ok and type(instance) == 'table') and instance or nil
+end
+function Panels.CharacterKey()
+	local name = UnitName and UnitName('player') or nil
+	local realm = GetRealmName and GetRealmName() or nil
+	if type(name) ~= 'string' or Theme.IsSecret(name) then name = '?' end
+	if type(realm) ~= 'string' or Theme.IsSecret(realm) then realm = '?' end
+	return name .. '-' .. realm
+end
+-- how many Details windows beyond the two are open now
+function Panels.ExtraDetails()
+	if not Panels.DetailsLoaded() then return 0 end
+	local n = 0
+	for index = 3, Panels.DETAILS_MAX do
+		if DetailsWindow(index) then n = n + 1 end
+	end
+	return n
+end
+function Panels.CloseExtraDetails()
+	if not Panels.DetailsLoaded() or ns.Intent.Get().meterExtraWindows or Panels.DetailsBusy() then return 0 end
+	local state = ns.Apply.State()
+	local key = Panels.CharacterKey()
+	local n = 0
+	for index = 3, Panels.DETAILS_MAX do
+		local instance = DetailsWindow(index)
+		local close = instance and (instance.ShutDown or instance.DesativarInstancia) or nil
+		if type(close) == 'function' and pcall(close, instance) then
+			state.detailsExtra = state.detailsExtra or {}
+			state.detailsExtra[key] = state.detailsExtra[key] or {}
+			state.detailsExtra[key][index] = true
+			n = n + 1
+		end
+	end
+	Panels.extraClosed = (Panels.extraClosed or 0) + n
+	return n
+end
+function Panels.ReopenExtraDetails()
+	local state = ns.Apply.State()
+	local key = Panels.CharacterKey()
+	local closed = type(state.detailsExtra) == 'table' and state.detailsExtra[key] or nil
+	if type(closed) ~= 'table' or not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
+	local n = 0
+	for index in pairs(closed) do
+		local instance = DetailsInstance(index)
+		local open = instance and (instance.EnableInstance or instance.AtivarInstancia) or nil
+		if type(open) == 'function' and not DetailsWindow(index) and pcall(open, instance) then n = n + 1 end
+	end
+	state.detailsExtra[key] = nil
+	if next(state.detailsExtra) == nil then state.detailsExtra = nil end
+	return n
+end
+-- the two together: what the choice says now
+function Panels.ExtraDetailsLook()
+	if ns.Intent.Get().meterExtraWindows then return -Panels.ReopenExtraDetails() end
+	return Panels.CloseExtraDetails()
+end
+
+-- 1.1.0 DAMAGE ON THE LEFT, HEALING ON THE RIGHT. What a Details window shows (its display: 1 damage, 2 healing,
+-- 3 resources, 4 utility) is Details' own and kept per character (local_instances_config), as which windows are open.
+-- BANZAI lays window 1 into the frame's left half and window 2 into its right one, so a character whose window 1 shows
+-- Healing and window 2 Damage read HEALING | DAMAGE (Darrensmage, the 1.1.0 live test: so in Details' character data
+-- since before BANZAI placed the windows; Darrensmonky, the dev14 test, has window 1 on Damage). The windows are not
+-- moved between the halves: Details keeps the two grouped (Details/classes/class_instance_snap.lua) and chains window
+-- 2 to the side of window 1 its saved link names on every resize and whenever it lays its windows out, which would
+-- undo a window 1 put on the right. The two exchange what they show instead, through Details' own window call
+-- (instance:SetDisplay, each keeps its segment): the display decides - a window that shows damage stands left, one
+-- that shows healing stands right - whatever order the windows were made in. Looked at on every layout and on the
+-- meter's look (a display changed by Details or by the player). Which characters BANZAI exchanged is kept
+-- (BanzaiEllesmereDB.state.detailsOrder) and exchanged back by Restore Pre-Banzai and by switching BANZAI's meter
+-- frame off. Never in combat, never while a size is secret (Panels.DetailsBusy).
+local function DetailsDisplay(index)
+	local instance = DetailsWindow(index)
+	if not (instance and instance.GetDisplay) then return nil end
+	local ok, attribute, sub = pcall(instance.GetDisplay, instance)
+	if not ok or type(attribute) ~= 'number' or Theme.IsSecret(attribute) then return nil end
+	if type(sub) ~= 'number' or Theme.IsSecret(sub) then sub = nil end
+	return attribute, sub, instance
+end
+-- does the right half hold the damage, or the left half the healing?
+function Panels.MeterReversed()
+	local a, b = DetailsDisplay(1), DetailsDisplay(2)
+	if not (a and b) then return false end
+	return (b == 1 and a ~= 1) or (a == 2 and b ~= 2)
+end
+local function ShowDisplay(instance, attribute, sub)
+	if type(instance.SetDisplay) ~= 'function' then return false end
+	local okS, segment = pcall(instance.GetSegment, instance)
+	if not okS or type(segment) ~= 'number' or Theme.IsSecret(segment) then segment = nil end
+	return (pcall(instance.SetDisplay, instance, segment, attribute, sub))
+end
+-- windows 1 and 2 exchange what they show; true when both took it
+local function ExchangeDisplays()
+	local a, subA, one = DetailsDisplay(1)
+	local b, subB, two = DetailsDisplay(2)
+	if not (a and b) then return false end
+	return ShowDisplay(one, b, subB) and ShowDisplay(two, a, subA)
+end
+function Panels.OrderDetails()
+	if not Panels.DetailsLoaded() or not Panels.MeterReversed() or Panels.DetailsBusy() then return false end
+	if not ExchangeDisplays() then return false end
+	local state = ns.Apply.State()
+	local key = Panels.CharacterKey()
+	state.detailsOrder = state.detailsOrder or {}
+	state.detailsOrder[key] = (not state.detailsOrder[key]) or nil -- exchanged twice is as Details had it
+	if next(state.detailsOrder) == nil then state.detailsOrder = nil end
+	Panels.ordered = (Panels.ordered or 0) + 1
+	return true
+end
+function Panels.UnorderDetails()
+	local state = ns.Apply.State()
+	local key = Panels.CharacterKey()
+	if type(state.detailsOrder) ~= 'table' or not state.detailsOrder[key] or not Panels.DetailsLoaded() or Panels.DetailsBusy() then return false end
+	local done = ExchangeDisplays()
+	state.detailsOrder[key] = nil
+	if next(state.detailsOrder) == nil then state.detailsOrder = nil end
+	return done
+end
+
+function Panels.RestoreDetails()
+	-- (1.1.0-dev8) what cannot be given back now - combat, a secret size - is owed: the slow look gives it back
+	if Panels.DetailsLoaded() and Panels.DetailsBusy() then
+		Panels.meterOwesRestore, Panels.meterHeld = true, true
+		return 0
+	end
+	Panels.meterOwesRestore = nil
+	Panels.StyleDetails('CURRENT') -- the rows as they were before BANZAI Compact
+	Panels.ShowDetailsTitles() -- Details' own title text as it was
+	Panels.UndressDetails() -- its icon, toolbar, title bar, status bar and background as they were
+	Panels.dressing = true
+	pcall(Panels.ReopenExtraDetails) -- (1.1.0-dev11) the windows 3 and up BANZAI closed on this character
+	pcall(Panels.UnorderDetails) -- (1.1.0) what windows 1 and 2 showed, if BANZAI exchanged it
+	Panels.dressing = false
+	local state = ns.Apply.State()
+	if type(state.details) ~= 'table' or not Panels.DetailsLoaded() or Panels.DetailsBusy() then return 0 end
 	local restored = 0
 	for index, kept in pairs(state.details) do
 		local instance, base = DetailsWindow(index)
@@ -831,12 +1462,126 @@ function meter.Build(ctx)
 	Chassis.Divider(chassis)
 	chassis:Hide()
 	Panels.meter = chassis
-	-- a Details window may be switched to another display: its title follows (once a second, only while shown)
+	-- 1.1.0-dev5 what Details changes by itself (another display, a skin, a profile, rows it builds) is met when it
+	-- happens - Panels.WatchDetails hooks Details' own refresh calls - and by a slow look that only compares
+	-- (Panels.MeterSignature); dev4 did the whole work once a second.
 	if C_Timer and C_Timer.NewTicker then
-		C_Timer.NewTicker(1, function()
-			if Presentation.enabled and chassis:IsShown() and chassis.details then Panels.MeterTitles(Presentation.Context()) end
-		end)
+		Panels.meterTicker = C_Timer.NewTicker(Panels.RECHECK.watch, Panels.MeterWatch)
 	end
+end
+
+-- settle: after one of Details' own refresh calls the look happens this much later, once (calls in a burst - a
+-- skin change makes dozens - are one look). watch: the slow look that only compares, in seconds.
+Panels.RECHECK = { settle = 0.2, watch = 5 }
+Panels.DETAILS_HOOKS = { 'ChangeSkin', 'ApplyProfile', 'SetBarSettings', 'SetBarSpecIconSettings', 'TrocaTabela', 'ChangeIcon', 'HideMainIcon', 'InstanceWallpaper', 'ShowSideBars',
+	'ShowStatusBar', 'SetTitleBarSettings', 'SetBackgroundAlpha', 'AttributeMenu', 'AtivarInstancia' }
+Panels.rechecks, Panels.watches = 0, 0
+
+-- what BANZAI holds of the two windows, as one string: when it is what it was after the last look, there is
+-- nothing to do. Cheap on purpose (a few fields and the art regions' visibility); never raises.
+function Panels.MeterSignature()
+	if not Panels.DetailsLoaded() then return 'no details' end
+	local parts = {}
+	for index = 1, 2 do
+		local instance = DetailsWindow(index)
+		if not instance then
+			parts[#parts + 1] = index .. ':closed'
+		else
+			local row = type(instance.row_info) == 'table' and instance.row_info or {}
+			local menu = type(instance.auto_hide_menu) == 'table' and instance.auto_hide_menu or {}
+			local title = type(instance.attribute_text) == 'table' and instance.attribute_text or {}
+			local rows = type(instance.barras) == 'table' and #instance.barras or 0
+			local height = (type(row.height) == 'number' and not Theme.IsSecret(row.height)) and string.format('%.2f', row.height) or '?'
+			parts[#parts + 1] = table.concat({ index, DetailsTitleKey(index), rows, tostring(instance.hide_icon), tostring(menu.left), tostring(instance.titlebar_shown),
+				tostring(instance.show_statusbar), tostring(instance.bg_alpha), tostring(title.enabled), height, tostring(row.texture), tostring(row.no_icon),
+				tostring(row.use_spec_icons), tostring(instance.skin), Panels.LoudArt(instance) }, ',')
+		end
+	end
+	if not ns.Intent.Get().meterExtraWindows then parts[#parts + 1] = 'extra:' .. Panels.ExtraDetails() end -- (1.1.0-dev11) a window 3 that was opened
+	return table.concat(parts, ';')
+end
+
+-- the whole look: titles, Details' own title text, its header pieces and art, the rows. Out of combat (in combat:
+-- when it ends). Returns true when it ran.
+function Panels.MeterRecheck()
+	local chassis = Panels.meter
+	if not (chassis and Presentation.enabled and chassis:IsShown() and chassis.details) then return false end
+	return B.AfterCombat('meter:recheck', function()
+		if not (Presentation.enabled and chassis:IsShown() and chassis.details) then return end
+		if Panels.DetailsBusy() then return end -- (1.1.0-dev8) a secret size: nothing now, the slow look meets it
+		Panels.dressing = true
+		pcall(function()
+			Panels.OrderDetails() -- (1.1.0) a display changed: DAMAGE left, HEALING right again
+			Panels.MeterTitles(Presentation.Context())
+			Panels.HideDetailsTitles() -- Details switched its own title back on (a skin, a profile): off again
+			Panels.DressDetails() -- ... or its icon, toolbar, title bar, status bar, background, skin art
+			Panels.ExtraDetailsLook() -- (1.1.0-dev11) ... or a window 3 and up was opened
+			Panels.StyleDetails(ns.Intent.Get().detailsStyle) -- ... or its own rows over BANZAI's; rows built since get the strand sheet
+		end)
+		Panels.dressing = false
+		Panels.meterSeen = Panels.MeterSignature()
+		Panels.rechecks = Panels.rechecks + 1
+	end)
+end
+
+-- one of Details' own refresh calls ran (a hook): one look, a moment later. Nothing while BANZAI itself is the
+-- caller, and nothing more while a look is already on its way.
+function Panels.MeterDirty()
+	if Panels.dressing or Panels.meterQueued then return false end
+	if not (C_Timer and C_Timer.After) then return false end
+	Panels.meterQueued = true
+	C_Timer.After(Panels.RECHECK.settle, function()
+		Panels.meterQueued = false
+		Panels.MeterRecheck()
+	end)
+	return true
+end
+
+-- the slow look: compares, and only does the work when something is not what it was
+function Panels.MeterWatch()
+	local chassis = Panels.meter
+	if B.InCombat() then return false end
+	local active = (chassis and Presentation.enabled and chassis:IsShown() and chassis.details) and true or false
+	-- 1.1.0-dev8 what a secret size kept BANZAI from doing: done once every size is plain again - the windows'
+	-- places (the frame laid out again), the rows, and what a switched-off frame still had to give back
+	if Panels.meterHeld then
+		if Panels.DetailsSecret() then return false end
+		Panels.meterHeld = false
+		Panels.meterSeen = nil
+		Panels.releases = Panels.releases + 1
+		if Panels.meterOwesRestore and not Presentation.enabled then
+			Panels.RestoreDetails()
+		elseif active then
+			Presentation.Relayout(meter.id)
+		elseif Panels.meterOwesHide then
+			meter.Hide()
+		end
+		Panels.dressing = true
+		pcall(Panels.StyleDetails, Presentation.enabled and ns.Intent.Get().detailsStyle or 'CURRENT')
+		Panels.dressing = false
+		if active then Panels.MeterRecheck() end
+		return true
+	end
+	if not active then return false end
+	Panels.watches = Panels.watches + 1
+	if Panels.MeterSignature() == Panels.meterSeen then return false end
+	if Panels.DetailsBusy() then return false end -- (1.1.0-dev8) a secret size: owed, nothing now
+	return Panels.MeterRecheck()
+end
+
+-- hooks Details' own refresh calls (its own tables: an addon's Lua, nothing of the game), once. Returns how many.
+function Panels.WatchDetails()
+	if Panels.watching ~= nil then return Panels.watching end
+	if not Panels.DetailsLoaded() or type(hooksecurefunc) ~= 'function' then return 0 end
+	local n = 0
+	for _, name in ipairs(Panels.DETAILS_HOOKS) do
+		if type(_G.Details[name]) == 'function' and pcall(hooksecurefunc, _G.Details, name, Panels.MeterDirty) then n = n + 1 end
+	end
+	-- a row Details builds when it needs one more (its framework's own call)
+	local framework = _G.Details.gump
+	if type(framework) == 'table' and type(framework.CreateNewLine) == 'function' and pcall(hooksecurefunc, framework, 'CreateNewLine', Panels.MeterDirty) then n = n + 1 end
+	Panels.watching = n
+	return n
 end
 
 function Panels.MeterTitles(ctx)
@@ -860,8 +1605,19 @@ function meter.Layout(ctx)
 	local M = Panels.METER
 	local details = Panels.DetailsLoaded()
 	local two = false
+	Panels.meterOwesHide, Panels.meterOwesRestore = nil, nil
 	if details then
-		Panels.PlaceDetails(ctx.k)
+		Panels.WatchDetails()
+		Panels.dressing = true -- BANZAI's own calls into Details are not news
+		local okD, errD = pcall(function()
+			Panels.OrderDetails() -- (1.1.0) the window that shows damage in the left half, healing in the right
+			Panels.HideDetailsTitles()
+			Panels.DressDetails()
+			Panels.PlaceDetails(ctx.k)
+			Panels.ExtraDetailsLook() -- (1.1.0-dev11) only windows 1 and 2 are BANZAI's meter
+		end)
+		Panels.dressing = false
+		if not okD then error(errD, 0) end
 		two = DetailsWindow(1) ~= nil and DetailsWindow(2) ~= nil
 		if not (DetailsWindow(1) or DetailsWindow(2)) then
 			chassis:Hide()
@@ -881,10 +1637,22 @@ function meter.Layout(ctx)
 	Panels.MeterTitles(ctx)
 	chassis.titleRight:SetShown(two)
 	chassis:Show()
+	Panels.meterSeen = nil -- the rows follow this layout (Presentation.Run): the next look compares afresh
 	if details then return 'SHOWN', two and 'Details, two windows' or 'Details, one window' end
 	return 'SHOWN', 'EllesmereUI\'s meter (Details is not loaded)'
 end
-function meter.Hide() Panels.meter:Hide() end
+function meter.Hide()
+	Panels.meter:Hide()
+	-- (1.1.0-dev8) what cannot be given back now - combat, a secret size - is owed: the slow look gives it back
+	Panels.meterOwesHide = nil
+	if Panels.DetailsLoaded() and Panels.DetailsBusy() then Panels.meterOwesHide, Panels.meterHeld = true, true end
+	Panels.ShowDetailsTitles() -- without BANZAI's titles Details' own are back
+	Panels.UndressDetails()
+	Panels.dressing = true
+	pcall(Panels.ReopenExtraDetails) -- (1.1.0-dev11) without BANZAI's frame the windows it closed are back
+	pcall(Panels.UnorderDetails) -- (1.1.0) ... and what windows 1 and 2 showed
+	Panels.dressing = false
+end
 Presentation.Register(meter)
 
 ---------------------------------------------------------------------------
@@ -998,7 +1766,11 @@ function objectives.Layout(ctx)
 	local panel = Panels.objectives
 	local O = Panels.OBJECTIVES
 	-- EllesmereUI's own tracker background (it is the tracker's visible extent), else the game's tracker
-	local target = E.Frame(E.FRAMES.questBackground) or E.Frame('ObjectiveTrackerFrame')
+	local background = E.Frame(E.FRAMES.questBackground)
+	local target = background or E.Frame('ObjectiveTrackerFrame')
+	-- 1.1.0-dev6 EllesmereUI builds its background with the tracker's first content - after a /reload often later than
+	-- BANZAI's looks. Around the game's tracker meanwhile is a stand-in: Presentation.Late looks again for the real one.
+	panel.standIn = (target ~= nil and background == nil and E.AddOnLoaded(E.FOLDERS.qt)) and true or false
 	if not target then
 		panel:Hide()
 		return 'WAITING', 'no objective tracker'
@@ -1025,7 +1797,23 @@ function objectives.Layout(ctx)
 	panel.title:SetShadowOffset(1, -1)
 	panel.title:SetText(Theme.GradientText(style.text, style.bright, style.deep))
 	panel:Show()
+	if panel.standIn then return 'SHOWN', 'around the game\'s tracker until EllesmereUI\'s tracker background is built' end
+	-- the place is BANZAI's (Mapping.lua: questTracker.position) and the game applies it with a reload; a tracker the
+	-- game still holds at its default place stands under the hidden Blizzard minimap cluster - behind BANZAI's map
+	if Panels.TrackerHeld(ctx.intent) then
+		return 'SHOWN', 'the tracker is still at the game\'s default place: reload once more (EllesmereUI saves BANZAI\'s place into the Edit Mode layout, the game applies it with a reload). A Blizzard preset Edit Mode layout cannot be changed: copy it in Edit Mode first.'
+	end
 	return 'SHOWN'
 end
 function objectives.Hide() Panels.objectives:Hide() end
+function objectives.Late() return Panels.objectives ~= nil and Panels.objectives.standIn == true end
+-- Is the tracker one BANZAI gave a place (the BANZAI tracker, the BANZAI minimap and the layout are on, EllesmereUI's
+-- Quest Tracker is loaded) that the game still holds at its default place? Read only (the tracker's own answer).
+function Panels.TrackerHeld(intent)
+	if not (intent.objectivesPanel and intent.minimapPanel and intent.layout and E.AddOnLoaded(E.FOLDERS.qt)) then return false end
+	local tracker = E.Frame('ObjectiveTrackerFrame')
+	if not (tracker and type(tracker.IsInDefaultPosition) == 'function') then return false end
+	local ok, held = pcall(tracker.IsInDefaultPosition, tracker)
+	return (ok and held == true) and true or false
+end
 Presentation.Register(objectives)

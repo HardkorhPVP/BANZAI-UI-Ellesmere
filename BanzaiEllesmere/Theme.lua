@@ -57,9 +57,64 @@ Theme.MATERIALS = {
 }
 Theme.MATERIAL_ORDER = { 'GLASS', 'SOLID', 'PARCHMENT' }
 -- 1.0.0: the unit frame layouts, the action button styles, where a bottom-strip tooltip stands
-Theme.FRAME_STYLES = { CLASSIC = { label = 'BANZAI Classic' }, SPLIT = { label = 'BANZAI Split' } }
-Theme.FRAME_STYLE_ORDER = { 'CLASSIC', 'SPLIT' }
-Theme.FRAME_STYLE_DEFAULT = 'SPLIT'
+-- 1.1.0-dev4: SHOTOKAN - the class resource bar on top, the class emblem, ONE health bar under it (Shotokan.lua);
+-- GHOST - the same without the emblem, a large faded class icon behind both bars. The Target is BANZAI Split's.
+Theme.FRAME_STYLES = { CLASSIC = { label = 'BANZAI Classic' }, SPLIT = { label = 'BANZAI Split' }, SHOTOKAN = { label = 'Shotokan' }, GHOST = { label = 'Shotokan Ghost' },
+	SHOTOKANSPLIT = { label = 'Shotokan Split' } }
+Theme.FRAME_STYLE_ORDER = { 'CLASSIC', 'SPLIT', 'SHOTOKAN', 'GHOST', 'SHOTOKANSPLIT' }
+Theme.SHOTOKAN_STYLES = { SHOTOKAN = true, GHOST = true, SHOTOKANSPLIT = true }
+-- 1.1.0-dev9: SHOTOKANSPLIT - ONE ROW: the health bar in the spec's frame art on the left, the class emblem as the hub,
+-- the class resource bar on the right; the cast bar above the row or below it (intent.shotokanCast)
+Theme.CAST_PLACES = { ABOVE = { label = 'Above the row' }, BELOW = { label = 'Below the row' } }
+Theme.CAST_PLACE_ORDER = { 'ABOVE', 'BELOW' }
+-- 1.1.1-dev THE EMBLEM GAP (Shotokan Split, Darren's list item 34): GAP - each frame's end at the emblem's edge, as 1.1.0
+-- (the default); TOUCH - each frame's visible art against the round emblem (ShotokanArt hub0 / hub1)
+Theme.EMBLEM_GAPS = { GAP = { label = 'Gap (as 1.1.0)' }, TOUCH = { label = 'Touching' } }
+Theme.EMBLEM_GAP_ORDER = { 'GAP', 'TOUCH' }
+-- 1.1.0-dev12 THE PLAYER'S BARS, CLEAN ON EVERY CLASS (Shotokan.lua's health bar, Resource.lua's skin bar).
+--   HEALTH_COLORS   the health fill's colour: the class colour (the default - on a Paladin the pink it always was),
+--                   or ONE BANZAI colour on every class (HEALTH_BANZAI: that same pink)
+--   BAR_FILLS       CLEAN: BANZAI Smooth alone - one surface, tinted, nothing tiled or stretched in it;
+--                   ART (the default since 1.1.0): the slash sheet over the health fill, the class art's own painted
+--                   fill in the resource bar
+--   FRAME_ARTS      CLASS (the default): the spec's frame art wherever a clean bar fits in it (Resource.FrameChoice);
+--                   NEUTRAL: the neutral BANZAI frame on every class
+Theme.HEALTH_COLORS = { CLASS = { label = 'Class colour' }, BANZAI = { label = 'BANZAI pink' } }
+Theme.HEALTH_COLOR_ORDER = { 'CLASS', 'BANZAI' }
+Theme.HEALTH_BANZAI = { 0.96, 0.55, 0.73 }
+-- a fill is never lighter than this (the white value and percent stand on it): a lighter class colour (Priest white,
+-- Rogue yellow) is brought down to it, its hue kept
+Theme.HEALTH_LIGHT = 0.80
+-- 1.1.0-dev15 WEAVE: the slash sheet over the health fill in its colour; the class resource bar keeps its clean fill.
+-- 1.1.0 the default is ART (Intent.DEFAULTS): the same slashed health fill, and the class art's own painted fill in the
+-- resource bar - the look of the author's own account
+Theme.BAR_FILLS = { WEAVE = { label = 'Slashes' }, CLEAN = { label = 'Clean' }, ART = { label = 'Slashes and class art' } }
+Theme.BAR_FILL_ORDER = { 'WEAVE', 'CLEAN', 'ART' }
+Theme.FRAME_ARTS = { CLASS = { label = 'Class frames' }, NEUTRAL = { label = 'Neutral BANZAI frame' } }
+Theme.FRAME_ART_ORDER = { 'CLASS', 'NEUTRAL' }
+-- the colour of a power by the client's own token (UnitPowerType): BANZAI's own table - the game's hues, light enough
+-- to read on the dark trough (the game's own Mana is 0 / 0 / 1). A token that is not here: the game's PowerBarColor.
+Theme.POWER_COLORS = {
+	MANA = { 0.25, 0.52, 1.00 }, RAGE = { 0.90, 0.16, 0.16 }, FOCUS = { 1.00, 0.55, 0.25 }, ENERGY = { 1.00, 0.90, 0.25 },
+	RUNIC_POWER = { 0.00, 0.82, 1.00 }, LUNAR_POWER = { 0.45, 0.62, 1.00 }, MAELSTROM = { 0.00, 0.60, 1.00 },
+	INSANITY = { 0.66, 0.32, 0.98 }, FURY = { 0.82, 0.30, 0.98 }, PAIN = { 1.00, 0.61, 0.00 }, STAGGER = { 0.52, 0.95, 0.52 },
+}
+function Theme.Luminance(c)
+	return 0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3]
+end
+-- the Player's health fill for a choice (HEALTH_COLORS) and a class token: never lighter than HEALTH_LIGHT
+function Theme.HealthColor(choice, token)
+	local c = Theme.HEALTH_BANZAI
+	if choice ~= 'BANZAI' then c = Theme.ClassColor(token) end
+	local light = Theme.Luminance(c)
+	if light > Theme.HEALTH_LIGHT then
+		local k = Theme.HEALTH_LIGHT / light
+		return { c[1] * k, c[2] * k, c[3] * k }
+	end
+	return { c[1], c[2], c[3] }
+end
+function Theme.IsShotokan(style) return Theme.SHOTOKAN_STYLES[style] == true end
+Theme.FRAME_STYLE_DEFAULT = 'SHOTOKANSPLIT' -- 1.1.0
 Theme.ACTION_STYLES = { SQUARE = { label = 'BANZAI squares' }, CIRCLE = { label = 'Circles' }, FRAMEWORK = { label = 'EllesmereUI\'s own buttons' } }
 Theme.ACTION_STYLE_ORDER = { 'SQUARE', 'CIRCLE', 'FRAMEWORK' }
 Theme.TIP_ANCHORS = { ITEM = { label = 'Above the entry' }, CURSOR = { label = 'At the pointer' } }
@@ -73,23 +128,63 @@ Theme.LIMITS = {
 	splitTargetX = { -400, 400, 0, 1 }, splitTargetY = { 70, 320, 112, 1 },
 	splitScale = { 0.8, 1.25, 1, 0.05 }, splitHubScale = { 0.8, 1.3, 1, 0.05 }, splitThickness = { 0.75, 1.3, 1, 0.05 },
 	glassOpacity = { 0.3, 1, 0.72, 0.02 }, parchmentBrightness = { 0.7, 1.1, 1, 0.02 },
-	unitHeight = { -120, 120, 0, 1 }, unitSpread = { -150, 150, 0, 1 },
+	unitHeight = { -120, 120, 0, 1 }, unitSpread = { -150, 150, 18, 1 },
 	ringIntensity = { 0.4, 1, 1, 0.05 }, buffScale = { 0.7, 1.3, 1, 0.05 }, buffsX = { 26, 900, 30, 1 }, buffsY = { 26, 600, 30, 1 },
 	abSize = { 24, 42, 30, 1 }, abSpacing = { 2, 12, 6, 1 }, abKeybind = { 0.7, 1.6, 1, 0.05 }, abCount = { 0.7, 1.6, 1, 0.05 },
 	castEntries = { 1, 6, 4, 1 }, castOpacity = { 0.3, 1, 0.9, 0.05 }, castScale = { 0.7, 1.3, 1, 0.05 },
-	barOpacity = { 0.3, 0.95, 0.72, 0.01 },
+	barOpacity = { 0.3, 0.95, 0.62, 0.01 },
 	-- 1.0.0-RC2: the rest of BANZAI UI 1.5.3's sliders, with its limits
-	intensity = { 0.5, 1, 1, 0.05 }, borderScale = { 0.7, 1, 1, 0.05 },
-	healthSize = { 14, 28, 20, 1 }, frameWidth = { 0.5, 1, 0.5, 0.05 }, totScale = { 0.5, 1, 0.72, 0.02 },
-	barHeight = { 24, 40, 32, 1 }, barCenterSize = { 12, 22, 15, 1 }, barTextSize = { 9, 15, 11, 1 },
+	intensity = { 0.5, 1, 1, 0.05 }, borderScale = { 0.7, 1, 0.7, 0.05 },
+	healthSize = { 14, 28, 19, 1 }, frameWidth = { 0.5, 1, 0.5, 0.05 }, totScale = { 0.5, 1, 0.72, 0.02 },
+	barHeight = { 24, 40, 32, 1 }, barCenterSize = { 12, 22, 22, 1 }, barTextSize = { 9, 15, 14, 1 },
 	cdScale = { 0.7, 1.2, 1, 0.05 }, cdOpacity = { 0.4, 1, 1, 0.05 }, cdSpread = { 280, 400, 335, 1 }, cdHeight = { 44, 160, 54, 1 },
 	cdOffensiveCount = { 1, 5, 5, 1 }, cdDefensiveCount = { 1, 5, 5, 1 },
 	afkTurn = { 8, 60, 24, 1 }, afkOpacity = { 0.4, 0.95, 0.8, 0.05 }, afkBrand = { 0.3, 1, 1, 0.05 },
+	-- 1.1.0: the class resource bar's scale (50 - 200 %)
+	resourceScale = { 0.5, 2, 1, 0.05 },
+	-- 1.1.0-dev4: Shotokan Ghost - the faded class icon behind the bars (5 - 40 %)
+	ghostOpacity = { 0.05, 0.4, 0.15, 0.01 },
+	-- 1.1.0-dev10: the conquest a PvP weapon token needs this season - the player's own number (0: none); the game names none
+	conquestWeapon = { 0, 100000, 0, 25 },
+	-- 1.1.0-dev11 target visibility: the target's nameplate (100 - 200 %), every other plate while there is a target
+	-- (20 - 100 %), the health bar's height on every nameplate (the framework's own units)
+	targetScale = { 1, 2, 1.5, 0.05 }, nonTargetAlpha = { 0.2, 1, 0.55, 0.05 }, plateHeight = { 12, 40, 24, 1 },
+}
+-- 1.1.0-dev11 the colour of the target's ring and arrow (nameplates, arena frames). No class colour on purpose: in an
+-- arena or a battleground the game hides an enemy's class from an addon. focus: the focus' own, distinct colour -
+-- another one where the ring's is the same hue.
+Theme.TARGET_GLOWS = {
+	WHITE = { label = 'White', color = { 1, 1, 1 } }, GOLD = { label = 'Gold', color = { 1, 0.84, 0.1 } },
+	LIME = { label = 'BANZAI lime', color = { 0.61, 1, 0.3 } }, MAGENTA = { label = 'Magenta', color = { 1, 0.25, 0.9 } },
+	CYAN = { label = 'Cyan', color = { 0.25, 0.9, 1 } }, RED = { label = 'Red', color = { 1, 0.15, 0.15 } },
+}
+Theme.TARGET_GLOW_ORDER = { 'WHITE', 'GOLD', 'LIME', 'MAGENTA', 'CYAN', 'RED' }
+Theme.TARGET_GLOW_DEFAULT = 'RED' -- 1.1.0
+-- 1.1.0-dev14 the target's arrow (Target.ARROWS): a sleek chevron (the default), a notched arrowhead - both textures of
+-- BANZAI's own, crisp at their size - or dev13's block arrow of rows
+Theme.TARGET_ARROWS = { CHEVRON = { label = 'Chevron' }, ARROWHEAD = { label = 'Arrowhead' }, CLASSIC = { label = 'Block arrow' } }
+Theme.TARGET_ARROW_ORDER = { 'CHEVRON', 'ARROWHEAD', 'CLASSIC' }
+Theme.TARGET_ARROW_DEFAULT = 'CHEVRON'
+Theme.FOCUS_COLORS = { usual = { 0.25, 0.9, 1 }, other = { 1, 0.25, 0.9 }, clashes = { CYAN = true } }
+-- 1.1.0 the class resource bar: BANZAI's own art (Resource.lua), or EllesmereUI's own Resource Bars untouched
+Theme.RESOURCE_STYLES = { CUSTOM = { label = 'BANZAI custom' }, NORMAL = { label = 'Normal' } }
+Theme.RESOURCE_STYLE_ORDER = { 'CUSTOM', 'NORMAL' }
+-- the size presets: { word of the slash command, label, scale }
+Theme.RESOURCE_PRESETS = { { 'small', 'Small (75 %)', 0.75 }, { 'normal', 'Normal (100 %)', 1 }, { 'large', 'Large (125 %)', 1.25 }, { 'huge', 'Huge (150 %)', 1.5 } }
+-- the classes with a switch of their own (the options of 1.1.0-dev1; Priest, whose bars came with 1.1.0-dev2,
+-- has none and follows the style)
+Theme.RESOURCE_CLASSES = {
+	{ 'DEATHKNIGHT', 'resourceDeathKnight', 'Death Knight' }, { 'DEMONHUNTER', 'resourceDemonHunter', 'Demon Hunter' }, { 'DRUID', 'resourceDruid', 'Druid' },
+	{ 'EVOKER', 'resourceEvoker', 'Evoker' }, { 'HUNTER', 'resourceHunter', 'Hunter' }, { 'MAGE', 'resourceMage', 'Mage' }, { 'MONK', 'resourceMonk', 'Monk' },
+	{ 'PALADIN', 'resourcePaladin', 'Paladin' }, { 'ROGUE', 'resourceRogue', 'Rogue' }, { 'SHAMAN', 'resourceShaman', 'Shaman' }, { 'WARLOCK', 'resourceWarlock', 'Warlock' },
+	{ 'WARRIOR', 'resourceWarrior', 'Warrior' },
 }
 Theme.GRADIENTS = { FORWARD = { label = 'Green to purple' }, REVERSE = { label = 'Purple to green' } }
 Theme.GRADIENT_ORDER = { 'FORWARD', 'REVERSE' }
-Theme.DETAILS_STYLES = { CURRENT = { label = 'BANZAI Current' }, COMPACT = { label = 'BANZAI Compact' } }
-Theme.DETAILS_STYLE_ORDER = { 'CURRENT', 'COMPACT' }
+Theme.DETAILS_STYLES = { WEAVE = { label = 'BANZAI Weave' }, CURRENT = { label = 'BANZAI Current' }, COMPACT = { label = 'BANZAI Compact' } }
+Theme.DETAILS_STYLE_ORDER = { 'WEAVE', 'CURRENT', 'COMPACT' }
+-- a meter row that has no class (a pet, an unknown unit): a muted jade of BANZAI's palette, never white
+Theme.NEUTRAL_ROW = { 0.36, 0.47, 0.42 }
 -- the unit frame preview's states: synthetic visual states that show a design, never live data
 Theme.PREVIEW_STATE_ORDER = { 'NORMAL', 'LOW_HEALTH', 'OUT_OF_RANGE', 'DEAD', 'CASTING', 'CAST_LOCKED', 'CHANNELING', 'INTERRUPTED', 'CC_ALLY', 'CC_ENEMY', 'DISPELLABLE', 'OFFENSIVE', 'DEFENSIVE',
 	'TRINKET_READY', 'TRINKET_USED', 'TRINKET_UNKNOWN' }

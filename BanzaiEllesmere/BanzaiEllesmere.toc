@@ -2,7 +2,7 @@
 ## Title: |cff9cff4dBANZAI UI|r - EllesmereUI
 ## Notes: BANZAI UI, EllesmereUI edition: the BANZAI composition, bamboo chassis, BANZAI Weave, Shojumaru, identity art, Cast History and the bottom strip over EllesmereUI's own secure frames, in a profile of its own. Apply BANZAI / Restore Pre-Banzai: /banzai. Requires EllesmereUI; changes no EllesmereUI file. Do not run together with ElvUI or BANZAI UI for ElvUI.
 ## Author: HARDKORH
-## Version: 1.0.1
+## Version: 1.1.1
 ## X-Website: https://github.com/HardkorhPVP/BANZAI-UI-Ellesmere
 ## IconTexture: Interface\AddOns\BanzaiEllesmere\media\BanzaiIcon
 ## Dependencies: EllesmereUI
@@ -16,6 +16,7 @@ Theme.lua
 Intent.lua
 Media.lua
 Ellesmere.lua
+Conflicts.lua
 Preflight.lua
 Mapping.lua
 Apply.lua
@@ -29,6 +30,12 @@ Collector.lua
 CastHistory.lua
 Branding.lua
 Cooldowns.lua
+ResourceArt.lua
+ShotokanArt.lua
+Resource.lua
+Shotokan.lua
+Target.lua
+Match.lua
 Preview.lua
 AFK.lua
 Island.lua

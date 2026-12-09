@@ -1,8 +1,8 @@
 # BANZAI UI - EllesmereUI edition
 
 BANZAI UI by HARDKORH on EllesmereUI: the BANZAI composition, bamboo chassis, BANZAI Weave health bars,
-identity art, Cast History and the bottom information strip, drawn over and around EllesmereUI's own frames.
-For World of Warcraft Retail.
+identity art, class resource bar art for every specialisation, a target marker on the nameplates and the bottom
+information strip, drawn over and around EllesmereUI's own frames. For World of Warcraft Retail.
 
 BANZAI UI comes in two framework editions. **Choose one.**
 
@@ -40,6 +40,16 @@ MinimapButtonButton are **not** used by this edition.
 
 BANZAI writes into an EllesmereUI profile of its own, named **BANZAI**. Your own profile is not changed.
 
+A new install starts in the full BANZAI look: the **Shotokan Split** Player frame (health, class emblem and class
+resource in one row), the class resource bar art of your specialisation with its own painted fill, the health fill
+slashed in your class colour, every BANZAI panel, and a red ring with a chevron on your target's nameplate. An
+update from 1.0.x keeps every choice you saved; choose Shotokan Split under APPEARANCE > Unit frame layout (or
+`/banzaie frame shotokansplit`) for the new look.
+
+The target marker stands on your target's nameplate: the game's enemy nameplates must be on (Ctrl-V). Apply BANZAI
+turns them on, out of combat. Syndicator and Baganator are optional and not used by BANZAI; EllesmereUI lists
+Baganator as conflicting with its own Bags module.
+
 ## Do not install together
 
 - **ElvUI** (and its plugins: Eltruism, mMediaTag, BANZAI UI for ElvUI) - a second framework.
@@ -55,23 +65,25 @@ active before and turns BANZAI's own surfaces off. Then you may disable or delet
 
 ## Settings
 
-`/banzai` opens them, as a section of EllesmereUI's own options.
+`/banzai` opens them, as a section of EllesmereUI's own options: every page below is a row of its own under
+**BANZAI** in the left-hand list.
 
 | Page | What is there |
 |---|---|
 | HOME | Status and prerequisites; Apply BANZAI, Restore Pre-Banzai, Remove the BANZAI profile |
-| APPEARANCE | **Unit frame layout: BANZAI Classic or BANZAI Split**; frame gradient and intensity; bar texture (BANZAI Weave / BANZAI Smooth); border, border scale; material (Glass / Solid / Hardkorh Parchment), glass opacity, parchment brightness; the BANZAI logo, the combat logo, the targeted nameplate |
+| APPEARANCE | **Unit frame layout: Shotokan Split (the default), Shotokan, Shotokan Ghost, BANZAI Split or BANZAI Classic**; PLAYER BARS (health colour, bar fill, frame art, cast bar place); TARGET VISIBILITY (target and focus rings, arrow and its style, glow colour, nameplate scale, opacity and height, enemy nameplates, arena frames); frame gradient and intensity; bar texture (BANZAI Weave / BANZAI Smooth); border, border scale; material (Glass / Solid / Hardkorh Parchment), glass opacity, parchment brightness; the BANZAI logo, the combat logo, the targeted nameplate |
 | UNIT FRAMES | Health, resource and spec texts, the health number size; cast bars, spell name, timer, cast colours; the BANZAI Split positions and scales, party style and enhanced nameplate; the BANZAI Classic bundles, art size, width, height and spread; the Target-of-Target size; identity circles |
 | ACTION BARS | Button style, size, spacing, border intensity, keybind and count size |
 | COOLDOWN BARS | BANZAI's own offensive / defensive cooldown bars: scale, opacity, place, how many, which spells |
-| PANELS | Chat, Details and its meter style, minimap and zone name, tracker, BUFFS (rows, size, place), Cast History, the bottom panel (height, text sizes, tooltips) |
+| CLASS RESOURCE | The class resource bar: BANZAI custom (BANZAI's own bar art, all 40 specialisations) or Normal (EllesmereUI's own Resource Bars); scale 50 - 200 % and size presets; per-class switches; hide out of combat. Move it in EllesmereUI's Unlock Mode ("BANZAI Class Resource") |
+| PANELS | Chat, Details and its meter style (BANZAI Weave by default), the meter reset with every new match, minimap and zone name, tracker, BUFFS (rows, size, place), Cast History (off by default), the bottom panel (height, text sizes, tooltips) |
 | FONTS | Display font (ten choices; every font file is inside BANZAI), display size, the font preview window |
 | PREVIEW | The unit frame preview: sample frames of every kind in either layout, DPS / HEALER, sixteen states - all labelled sample data |
 | AFK SCREEN | The BANZAI AFK screen: model, rotation, opacity, branding, what it shows; a preview |
 | SYNC | The master set and the transfer text: preview, take, roll back |
 | ABOUT | Version, credits, licences |
 
-A change that EllesmereUI's frames need a reload for offers one. Changing the layout or any other choice
+A change of yours that EllesmereUI's frames need a reload for offers one (`/banzaie reloadprompt off`: a chat line instead). Changing the layout or any other choice
 never touches your own EllesmereUI profile.
 
 ## Not in this edition
@@ -85,6 +97,18 @@ has no arena enemy frames: the game's own are used as they are).
 
 `/banzai` opens the settings (`/banzaie` always works, also beside other BANZAI addons).
 `/banzaie status` prints the version and state. `/banzai preview`, `/banzai fonts` and `/banzai afk` show the
-unit frame preview, the font preview and the AFK screen preview.
+unit frame preview, the font preview and the AFK screen preview. `/banzai resource` shows the class resource
+bar's state; `/banzai resource custom`, `normal`, `scale 50-200`, `size small|normal|large|huge`,
+`class <name> on|off`, `combat on|off` and `reset` change it. `/banzai target` shows how the target is made to
+stand out; `scale 100-200`, `alpha 20-100`, `glow white|gold|lime|magenta|cyan|red`, `arrow on|off`,
+`arrowstyle chevron|arrowhead|classic`, `plates on|off`, `height 12-40`, `arena on|off` and `on|off` change it;
+`/banzai target test` says where the target's marker stands (the active EllesmereUI profile, whether the game's enemy
+nameplates are on, the target's nameplate and who draws it, the marker's state). `/banzai meter` shows the meter's state; `reset` resets
+it now, `autoreset on|off` switches the reset with every new match, `extra on|off` allows Details windows 3 and up.
+`/banzai frame shotokansplit | shotokan | ghost | split | classic` chooses the Player layout, `castbar above|below`
+the Shotokan Split cast bar's place. `/banzai frame health class|banzai`, `fill art|slashes|clean` and
+`art class|neutral` choose the Player health colour, the bar fill (the slashes and the class art's painted fill - the
+default -, the slashes with a clean resource bar, or clean), and the class frames or the neutral BANZAI frame.
+`/banzai conquest weapon <amount>` shows weapon token progress on the CONQUEST tooltip.
 
 Credits and licences: [CREDITS.md](CREDITS.md). Changes: [CHANGELOG.md](CHANGELOG.md).

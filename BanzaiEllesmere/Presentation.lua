@@ -17,7 +17,8 @@
 	  - nothing is built, anchored or laid out in combat: the work waits for the end of combat (B.AfterCombat).
 	  - the layer is on only while BANZAI is applied AND BANZAI's EllesmereUI profile is the active one. Restore
 	    Pre-Banzai turns every surface off at once (no reload needed for BANZAI's own part); so does the user
-	    switching to another EllesmereUI profile.
+	    switching to another EllesmereUI profile - except a surface marked away = true (1.1.0-dev13: the target's
+	    marker, Target.lua), which stays while BANZAI is applied whichever EllesmereUI profile is active.
 	  - an error in one surface is kept (Presentation.Report, /banzaie diag) and never stops another.
 
 	The units: BANZAI's numbers are UI units at the design scale 0.71 (BANZAI UI's own UI scale). The root
@@ -38,6 +39,7 @@ ns.Presentation = Presentation
 Presentation.surfaces = {}   -- in the order they registered
 Presentation.status = {}     -- [id] = { state, note }
 Presentation.enabled = false
+Presentation.away = false    -- 1.1.0-dev13 BANZAI applied, another EllesmereUI profile active: only away surfaces run
 Presentation.refreshes = 0
 -- Arena enemy frames: EllesmereUI has none. One provider, never two systems: the game's own arena frames.
 Presentation.PROVIDERS = { arena = 'BLIZZARD' }
@@ -53,6 +55,12 @@ function Presentation.Wanted()
 	if not E.Global() then return false end
 	local status = ns.Apply.Status()
 	return status.status == 'APPLIED'
+end
+
+-- 1.1.0-dev13 BANZAI is applied but another EllesmereUI profile is active (Apply.Status: AWAY)
+function Presentation.Away()
+	if not E.Global() then return false end
+	return ns.Apply.Status().status == 'AWAY'
 end
 
 -- BANZAI unit -> EllesmereUI (UIParent) unit
@@ -134,11 +142,12 @@ end
 local function Run()
 	local wanted = Presentation.Wanted()
 	Presentation.enabled = wanted
+	Presentation.away = (not wanted) and Presentation.Away()
 	local root = Presentation.Root()
 	root:SetShown(wanted)
 	local ctx = Presentation.Context()
 	for _, surface in ipairs(Presentation.surfaces) do
-		if not wanted then
+		if not wanted and not (Presentation.away and surface.away) then
 			HideSurface(surface, 'OFF')
 		elseif surface.flag and not ctx.intent[surface.flag] then
 			HideSurface(surface, 'OFF', 'switched off')
@@ -169,6 +178,9 @@ end
 function Presentation.Relayout(id)
 	return B.AfterCombat('presentation:' .. id, function()
 		if not Presentation.enabled then return end
+		-- 1.1.0-dev7 one surface again is not the look that was last asked for: its reason is its own (the class
+		-- resource bar read the last Refresh's reason here - a stale "settle" or a layout event's name)
+		Presentation.lastReason = 'relayout'
 		local ctx = Presentation.Context()
 		for _, surface in ipairs(Presentation.surfaces) do
 			if surface.id == id and surface.built and not (surface.flag and not ctx.intent[surface.flag]) then
@@ -213,17 +225,94 @@ function Presentation.Counts()
 end
 
 -- The moments things change by themselves: the world is entered (EllesmereUI has built its frames), the UI
--- scale or the resolution changes, the user switches EllesmereUI profile. Frames EllesmereUI builds a moment
--- after login are met by two later looks; nothing runs per frame.
+-- scale or the resolution changes, the user switches EllesmereUI profile. Nothing runs per frame.
+--
+-- 1.1.0-dev6 AFTER A /reload (the live test of dev4: BUFFS without its frame, OBJECTIVES in the wrong place). The
+-- layer used to look exactly three times - when the world is entered, 1 s and 4 s later - and never again. A
+-- surface whose frame EllesmereUI builds later than that (its Player Aura Bars container, its tracker background:
+-- both are made when their module is ready and has content, in an order a reload in a crowded place changes)
+-- stayed WAITING for the whole session, or stood around a stand-in. Now:
+--   SETTLE         the looks after the world is entered, as before
+--   LATE           further looks, ONLY while a surface still waits for its frame (Presentation.Late); the chain
+--                  ends with the first look that finds nothing waiting, and at its last entry at the latest
+--   LAYOUT_EVENTS  the game re-applied an Edit Mode layout (login, a layout or specialisation switch), the
+--                  specialisation changed, the tracked quests changed (EllesmereUI builds its tracker background
+--                  with the first content); Edit Mode was left (the game's own EventRegistry callback); an
+--                  EllesmereUI Unlock Mode session ended (its own listener registration). A burst of them is ONE
+--                  look LAYOUT_SETTLE seconds later. Every surface follows its frame by anchors, so a look only
+--                  re-anchors what changed its target: no per-frame work, no polling.
+Presentation.SETTLE = { 1, 4 }
+Presentation.LATE = { 8, 15, 30, 60 }
+Presentation.LAYOUT_EVENTS = { 'EDIT_MODE_LAYOUTS_UPDATED', 'ACTIVE_PLAYER_SPECIALIZATION_CHANGED', 'QUEST_WATCH_LIST_CHANGED' }
+Presentation.LAYOUT_SETTLE = 0.5
+
+-- does a surface still wait for its frame (WAITING), or stand around a stand-in until the real one is built?
+function Presentation.Late()
+	if not Presentation.enabled then return false end
+	for _, surface in ipairs(Presentation.surfaces) do
+		local s = Presentation.status[surface.id]
+		if s.state == 'WAITING' then return true end
+		if s.state == 'SHOWN' and surface.Late then
+			local ok, late = pcall(surface.Late)
+			if ok and late then return true end
+		end
+	end
+	return false
+end
+
+-- layout news: one look a moment after a burst of it
+function Presentation.LayoutChanged(reason)
+	if not (Presentation.enabled or Presentation.Wanted()) then return false end
+	if Presentation.layoutQueued then return false end
+	if not (C_Timer and C_Timer.After) then return Presentation.Refresh(reason or 'layout') end
+	Presentation.layoutQueued = true
+	C_Timer.After(Presentation.LAYOUT_SETTLE, function()
+		Presentation.layoutQueued = false
+		Presentation.Refresh(reason or 'layout')
+	end)
+	return true
+end
+
+-- the world was entered (a login, a /reload, a loading screen): the settling looks, then the late ones
+function Presentation.Entered()
+	Presentation.entered = (Presentation.entered or 0) + 1
+	local generation = Presentation.entered
+	if not (C_Timer and C_Timer.After) then return end
+	for _, at in ipairs(Presentation.SETTLE) do
+		C_Timer.After(at, function() if generation == Presentation.entered then Presentation.Refresh('settle') end end)
+	end
+	local function Later(index, from)
+		local at = Presentation.LATE[index]
+		if not at then return end
+		C_Timer.After(at - from, function()
+			if generation ~= Presentation.entered or not Presentation.Late() then return end
+			Presentation.Refresh('late')
+			Later(index + 1, at)
+		end)
+	end
+	Later(1, 0)
+end
+
 do
+	local layout = {}
+	for _, event in ipairs(Presentation.LAYOUT_EVENTS) do layout[event] = true end
 	local events = CreateFrame('Frame')
 	for _, event in ipairs({ 'PLAYER_ENTERING_WORLD', 'UI_SCALE_CHANGED', 'DISPLAY_SIZE_CHANGED' }) do pcall(events.RegisterEvent, events, event) end
+	for _, event in ipairs(Presentation.LAYOUT_EVENTS) do pcall(events.RegisterEvent, events, event) end
 	events:SetScript('OnEvent', function(_, event)
+		if layout[event] then
+			Presentation.LayoutChanged(event)
+			return
+		end
 		if not (Presentation.enabled or Presentation.Wanted()) then return end
 		Presentation.Refresh(event)
-		if event == 'PLAYER_ENTERING_WORLD' and C_Timer and C_Timer.After then
-			C_Timer.After(1, function() Presentation.Refresh('settle') end)
-			C_Timer.After(4, function() Presentation.Refresh('settle') end)
-		end
+		if event == 'PLAYER_ENTERING_WORLD' then Presentation.Entered() end
 	end)
+	-- Edit Mode was left: the game's own callback registry (a registration, not a hook)
+	local registry = _G.EventRegistry
+	if type(registry) == 'table' and type(registry.RegisterCallback) == 'function' then
+		pcall(registry.RegisterCallback, registry, 'EditMode.Exit', function() Presentation.LayoutChanged('EditMode.Exit') end, Presentation)
+	end
+	-- an EllesmereUI Unlock Mode session ended
+	E.OnUnlockClosed(function() Presentation.LayoutChanged('unlock') end)
 end

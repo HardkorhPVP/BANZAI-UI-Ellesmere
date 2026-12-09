@@ -132,9 +132,14 @@ function Preflight.Run()
 		Add('combat', 'READY', 'out of combat')
 	end
 
-	local loaded = {}
-	if E.AddOnLoaded('ElvUI') then loaded[#loaded + 1] = 'ElvUI (EllesmereUI lists it as conflicting)' end
-	if E.AddOnLoaded('BushidoPrivateRestore') or E.AddOnLoaded('BushidoPrivateCompat') then loaded[#loaded + 1] = 'BANZAI UI for ElvUI' end
+	-- the frame frameworks of Conflicts.lua (the one list; the deployment reads the same file): each named once
+	local loaded, said = {}, {}
+	for _, addon in ipairs(ns.Conflicts.ADDONS) do
+		if not said[addon.label] and E.AddOnLoaded(addon.folder) then
+			said[addon.label] = true
+			loaded[#loaded + 1] = addon.label
+		end
+	end
 	if #loaded > 0 then
 		Add('conflicts', 'WARN', 'also loaded: ' .. table.concat(loaded, ', ') .. '. Two frameworks draw two sets of frames')
 	else
