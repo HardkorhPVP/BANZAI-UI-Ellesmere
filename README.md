@@ -6,6 +6,9 @@
 **Shotokan Split** Player frame with resource bar art of its own for every one of the 40 specialisations, slashed
 class-colour health, a target you cannot lose, and a bottom information strip - applied in one click, undone in one click.
 
+**Website:** [hardkorhpvp.cloud](https://hardkorhpvp.cloud) (BANZAI UI: [hardkorhpvp.cloud/banzai](https://hardkorhpvp.cloud/banzai/))
+· **Discord:** [discord.gg/edwwzTbWBd](https://discord.gg/edwwzTbWBd)
+
 > BANZAI UI comes in two editions. **Choose ONE.**
 > - **BANZAI UI - EllesmereUI** (this page) - for EllesmereUI.
 > - **BANZAI UI - ElvUI** - for ElvUI.
@@ -140,4 +143,12 @@ repository's URL. CurseForge: [BANZAI UI - EllesmereUI Edition](https://www.curs
 The addon's own documentation: [BanzaiEllesmere/docs/README.md](BanzaiEllesmere/docs/README.md) -
 [changes](CHANGELOG.md) - [credits and licences](CREDITS.md).
 
-The ElvUI edition lives at [HardkorhPVP/BANZAI-UI](https://github.com/HardkorhPVP/BANZAI-UI).
+The ElvUI edition lives at [HardkorhPVP/BANZAI-UI](https://github.com/HardkorhPVP/BANZAI-UI) (website:
+[hardkorhpvp.cloud/banzai/elvui](https://hardkorhpvp.cloud/banzai/elvui/)).
+
+## Website, Discord and GitHub
+
+- **Website** - https://hardkorhpvp.cloud - HARDKORHPVP UIs: every UI, its downloads and pictures
+- **BANZAI UI page** - https://hardkorhpvp.cloud/banzai/ - this edition: features, pictures and the download
+- **Discord** - https://discord.gg/edwwzTbWBd - announcements, questions and quick help
+- **GitHub** - https://github.com/HardkorhPVP/BANZAI-UI-Ellesmere - every release and its download

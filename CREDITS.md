@@ -5,6 +5,8 @@
 BANZAI UI is created and maintained by **Darren (HARDKORH)**. The bamboo construction, BANZAI Weave, the
 BANZAI branding and the original class identity artwork for all thirteen classes are Darren's own work.
 
+Website: https://hardkorhpvp.cloud (BANZAI UI: https://hardkorhpvp.cloud/banzai/) · Discord: https://discord.gg/edwwzTbWBd
+
 The class resource bar artwork (`media/BanzaiResource`) is Darren's own: cut from his own three bar sheets (the
 original class sheet and the two all-specialisation sheets, Part 1 and Part 2), which he made with Google Gemini.
 It is not redrawn: the background was removed, the bars were sized for the game, sharpened and given one slightly

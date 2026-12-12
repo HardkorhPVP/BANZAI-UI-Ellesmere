@@ -1,5 +1,7 @@
 # BANZAI UI - EllesmereUI edition: changes
 
+Website: https://hardkorhpvp.cloud (BANZAI UI: https://hardkorhpvp.cloud/banzai/) · Discord: https://discord.gg/edwwzTbWBd
+
 ## 1.1.2 - 2026-12-12
 
 BANZAI now sets itself up on every character that has it enabled: no `/banzai apply` at login. Play BANZAI UI on some characters and Saybrr UI on others - one UI per character.
