@@ -377,7 +377,8 @@ function Apply.OnLogin()
 	if B.CHANNEL ~= 'release' then
 		B.Print(B.Title() .. ' - /banzai')
 	end
-	if state.applied and E.Global() and E.ActiveProfile() ~= state.banzaiProfile then
+	-- (1.1.2-dev with the automatic setup on, Setup.Login says what happens instead - Setup.lua)
+	if state.applied and E.Global() and E.ActiveProfile() ~= state.banzaiProfile and not (ns.Setup and ns.Setup.Auto()) then
 		B.Print('the EllesmereUI profile "' .. tostring(E.ActiveProfile()) .. '" is active, not "' .. tostring(state.banzaiProfile) .. '". /banzai apply returns to BANZAI; /banzai restore keeps this one.')
 	end
 end

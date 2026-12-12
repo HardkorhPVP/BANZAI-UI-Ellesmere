@@ -23,7 +23,7 @@ ns.B = B
 _G.BanzaiEllesmere = B
 
 B.ADDON = ADDON
-B.VERSION = '1.1.1'
+B.VERSION = '1.1.2'
 B.PRODUCT = 'BANZAI UI - EllesmereUI edition'
 B.NAME = 'BANZAI Ellesmere'
 B.CHANNEL = string.find(B.VERSION, '-dev', 1, true) and 'PRIVATE PROOF' or (string.find(B.VERSION, '-RC', 1, true) and 'RELEASE CANDIDATE' or 'release')
@@ -190,6 +190,10 @@ do
 			B.DB()
 			ns.Intent.Normalize(B.DB().intent)
 			ns.Media.Register()
+			-- 1.1.2-dev BANZAI's profile active again before EllesmereUI's modules read their settings (Setup.lua): another
+			-- UI or character left another one active - EllesmereUI keeps one active profile for the whole account
+			local ok, err = pcall(ns.Setup.Early)
+			if not ok then ns.Setup.early = { ok = false, err = tostring(err) } end
 		elseif event == 'PLAYER_LOGIN' then
 			-- 1.1.1-dev a suite BANZAI refuses to run beside (Conflicts.REFUSE): nothing of BANZAI starts, one line says why
 			local refused = B.RefusedBeside()
@@ -208,6 +212,8 @@ do
 				B.barsMoved = nil
 			end
 			ns.Apply.OnLogin()
+			-- 1.1.2-dev every character with no command: the first setup and its one question, the BANZAI / Saybrr question
+			ns.Setup.Login()
 		end
 	end)
 end

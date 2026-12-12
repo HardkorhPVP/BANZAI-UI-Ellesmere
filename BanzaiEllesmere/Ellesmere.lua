@@ -106,6 +106,14 @@ function E.SpecProfilesAssigned()
 	return root ~= nil and type(root.specProfiles) == 'table' and next(root.specProfiles) ~= nil
 end
 
+-- 1.1.2-dev EllesmereUI's own first-run setup is still to come (EllesmereUI_FirstInstall.lua: the module picker shows at
+-- the first login of a new install and always ends in a reload of its own; it then sets EllesmereUIDB
+-- .firstInstallPopupShown, which an upgrade from an earlier session has stamped already at EllesmereUI's ADDON_LOADED)
+function E.FirstRunPending()
+	local root = E.SavedRoot()
+	return E.Global() ~= nil and not (root and root.firstInstallPopupShown)
+end
+
 -- A copy of the profile now active under a new name, made active (EllesmereUI.SaveCurrentAsProfile does both).
 function E.CreateProfileFromCurrent(name)
 	local ok, err = Call('SaveCurrentAsProfile', name)

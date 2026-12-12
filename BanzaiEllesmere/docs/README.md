@@ -33,12 +33,29 @@ MinimapButtonButton are **not** used by this edition.
    `World of Warcraft\_retail_\Interface\AddOns\`.
 3. Optional: install BanzaiSland.
 4. Optional: install Details!.
-5. Log in.
-6. Open BANZAI: type `/banzai`, or EllesmereUI's options > **BANZAI**, or the BANZAI half of the BanzaiSland launcher.
-7. Press **Apply BANZAI**.
-8. Accept the reload.
+5. Log in. BANZAI sets itself up: it makes its own EllesmereUI profile and asks once to reload
+   (**Reload now**). If EllesmereUI shows its own first-run setup, finish that first: BANZAI sets itself up at the
+   next login.
+6. That is all. Every later login and `/reload` keeps BANZAI by itself, on every character that has it enabled - no
+   command. (**Apply BANZAI** under `/banzai` - or EllesmereUI's options > **BANZAI** - still does the same by hand.)
 
 BANZAI writes into an EllesmereUI profile of its own, named **BANZAI**. Your own profile is not changed.
+
+EllesmereUI keeps one active profile for your whole account. If another UI or a profile choice on another character
+made a different profile active, BANZAI makes its own profile the active one again when it loads, before EllesmereUI
+builds its frames, and says so in one chat line. Not after **Restore Pre-Banzai** (BANZAI stays off until you apply
+it again), and not when EllesmereUI ties a profile to your specialisation (BANZAI says how to change that). Turn this
+off with `/banzaie autoapply off`.
+
+## One UI per character (BANZAI and Saybrr)
+
+BANZAI UI and Saybrr UI both dress EllesmereUI's frames, so each character plays one of them; your characters may
+play different ones. The game's AddOns list (per character) says which:
+
+- If both are enabled on a character, BANZAI asks once: **Use BANZAI on this character** turns Saybrr UI off for
+  that character only, **Keep Saybrr** turns BANZAI off for that character only. The interface reloads once.
+- `/banzaie switch` moves the character you are on to Saybrr UI (or asks again). Nothing changes in combat, and
+  your other characters keep their own UI.
 
 A new install starts in the full BANZAI look: the **Shotokan Split** Player frame (health, class emblem and class
 resource in one row), the class resource bar art of your specialisation with its own painted fill, the health fill
@@ -110,5 +127,7 @@ the Shotokan Split cast bar's place. `/banzai frame health class|banzai`, `fill 
 `art class|neutral` choose the Player health colour, the bar fill (the slashes and the class art's painted fill - the
 default -, the slashes with a clean resource bar, or clean), and the class frames or the neutral BANZAI frame.
 `/banzai conquest weapon <amount>` shows weapon token progress on the CONQUEST tooltip.
+`/banzai switch` moves this character between BANZAI UI and Saybrr UI (this character only, out of combat).
+`/banzai autoapply on|off` switches the automatic setup at login (on by default).
 
 Credits and licences: [CREDITS.md](CREDITS.md). Changes: [CHANGELOG.md](CHANGELOG.md).

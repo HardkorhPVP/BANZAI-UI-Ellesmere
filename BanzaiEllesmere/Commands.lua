@@ -11,6 +11,8 @@
 	  /banzai frame      the Player / Target layout: split | shotokan | ghost | shotokansplit | classic | opacity <5-40> | castbar above|below | emblem gap|touch | health class|banzai | fill clean|art | art class|neutral
   /banzai resource   the class resource bar: custom | normal | scale <50-200> | size <preset> |
 	                     class <name> on|off | combat on|off | reset
+	  /banzai switch     1.1.2-dev this character's UI: BANZAI or Saybrr (Setup.lua - this character only, one reload)
+	  /banzai autoapply  1.1.2-dev on | off: BANZAI applies itself at login (on by default)
 
 	The same actions and texts serve the options page (Options.lua): one implementation, two doors.
 ]]
@@ -129,6 +131,7 @@ function Commands.StatusLines()
 	lines[#lines + 1] = 'Look: ' .. Theme.BAR_TEXTURES[intent.barTexture].label .. ', ' .. Theme.DISPLAY_FACE_LABELS[intent.displayFace]
 		.. ', border ' .. Theme.BORDERS[intent.panelBorder].label .. ', material ' .. Theme.MATERIALS[intent.panelBackground].label
 	for _, line in ipairs(ns.Resource.Lines()) do lines[#lines + 1] = line end
+	for _, line in ipairs(ns.Setup.Lines()) do lines[#lines + 1] = line end -- 1.1.2-dev the automatic setup, this character's UI
 	lines[#lines + 1] = Island.Report().text
 	for _, line in ipairs(ns.Presentation.Report()) do lines[#lines + 1] = line end
 	return lines
@@ -479,6 +482,12 @@ function Commands.Run(message)
 		Commands.Conquest(string.match(message or '', '^%s*%S+%s*(.-)%s*$') or '')
 	elseif word == 'reloadprompt' then
 		Commands.ReloadPromptCommand(string.match(message or '', '^%s*%S+%s*(.-)%s*$') or '')
+	elseif word == 'switch' then
+		-- 1.1.2-dev this character's UI: BANZAI or Saybrr (Setup.lua; this character only, out of combat, one reload)
+		ns.Setup.Command()
+	elseif word == 'autoapply' then
+		-- 1.1.2-dev the automatic setup at login (on by default; off: Apply BANZAI by hand, as 1.1.1)
+		ns.Setup.AutoCommand(string.match(message or '', '^%s*%S+%s*(.-)%s*$') or '')
 	elseif word == 'sync' then
 		-- /banzaie sync | sync save | sync preview [text] | sync take [text] | sync rollback | sync text
 		local Sync = ns.Sync
@@ -540,10 +549,10 @@ function Commands.Run(message)
 	elseif word == '' or word == 'options' or word == 'config' then
 		if not ns.Options.Open() then
 			for _, line in ipairs(Commands.StatusLines()) do B.Print(line) end
-			B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt')
+			B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt | switch | autoapply')
 		end
 	else
-		B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt')
+		B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt | switch | autoapply')
 	end
 end
 

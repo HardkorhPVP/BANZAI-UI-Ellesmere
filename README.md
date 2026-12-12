@@ -12,9 +12,21 @@ class-colour health, a target you cannot lose, and a bottom information strip - 
 >
 > Do not run ElvUI and EllesmereUI together, and do not install both editions for one character.
 
-## What's new in 1.1.1
+## What's new in 1.1.2
 
-The first update since 1.0.1, and the biggest yet (1.1.0 was not released on its own; all of it is in 1.1.1).
+No more `/banzai apply` at login, and one UI per character.
+
+- BANZAI sets itself up on every character that has it enabled: the first login makes its own EllesmereUI profile
+  and asks once - **Reload now**; every later login and `/reload` keeps BANZAI on - no command.
+- Fixed: characters no longer lose the BANZAI look after another EllesmereUI profile became active (EllesmereUI keeps
+  one active profile for your whole account). BANZAI makes its own profile active again as it loads, before
+  EllesmereUI builds its frames - one line in chat.
+- One UI per character: BANZAI UI on some characters, Saybrr UI on others. Where both are enabled BANZAI asks once -
+  **Use BANZAI on this character** or **Keep Saybrr** - and `/banzaie switch` moves the character you are on.
+- `/banzaie autoapply on | off` switches the automatic setup (on by default); `/banzaie status` shows it and which UI
+  this character plays. **Restore Pre-Banzai** still means off until you apply BANZAI again.
+
+And from 1.1.1, the biggest update yet (1.1.0 was not released on its own; all of it is in 1.1.1):
 
 - Every one of the 40 specialisations has resource bar art of its own - Shaman rebuilt, new frames for Death Knight,
   Frost Mage, Holy Priest and many more.
@@ -35,8 +47,8 @@ The full list: [CHANGELOG.md](CHANGELOG.md).
 
 ## What you get
 
-- **Apply BANZAI / Restore Pre-Banzai.** BANZAI lives in an EllesmereUI profile of its own. Your profile is
-  never written, and one button takes you back to it.
+- **Sets itself up / Restore Pre-Banzai.** BANZAI lives in an EllesmereUI profile of its own and sets it up at
+  login on every character that has it enabled. Your profile is never written, and one button takes you back to it.
 - **Five Player layouts**: Shotokan Split (default), Shotokan, Shotokan Ghost, BANZAI Split and BANZAI Classic, with
   BANZAI's identity art; BANZAI Weave health; party and raid in the same material.
 - **Class resource bars** in BANZAI's own art for every specialisation: pips for Runes, Combo Points, Holy Power,
@@ -72,11 +84,17 @@ work. BANZAI changes none of its files.
 2. Install BANZAI UI - EllesmereUI (CurseForge app, WowUp, or unzip so that the folder `BanzaiEllesmere` is in
    `World of Warcraft\_retail_\Interface\AddOns\`).
 3. Optional: Details!, BanzaiSland.
-4. Log in and type `/banzai` (or EllesmereUI options > BANZAI, or the BanzaiSland launcher).
-5. Press **Apply BANZAI** and accept the reload.
+4. Log in. BANZAI sets itself up and asks once to reload (**Reload now**). If EllesmereUI shows its own first-run
+   setup, finish that first: BANZAI sets itself up at the next login.
+5. That is all. Settings: type `/banzai` (or EllesmereUI options > BANZAI, or the BanzaiSland launcher).
 
-Upgrading from 1.0.x? Every choice you saved is kept. Pick **Shotokan Split** under Appearance > Unit frame layout
-(or `/banzaie frame shotokansplit`) for the new look.
+Upgrading from 1.1.1? Nothing to do: every choice you saved is kept, and BANZAI sets itself up at your next login.
+From 1.0.x: pick **Shotokan Split** under Appearance > Unit frame layout (or `/banzaie frame shotokansplit`) for the
+new look.
+
+BANZAI UI and Saybrr UI both dress EllesmereUI's frames, so each character plays one of them. If both are enabled on
+a character, BANZAI asks once which one; `/banzaie switch` moves the character you are on to the other UI (never in
+combat; your other characters keep their own UI).
 
 ## Do not install together
 

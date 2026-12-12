@@ -1,5 +1,29 @@
 # BANZAI UI - EllesmereUI edition: changes
 
+## 1.1.2 - 2026-12-12
+
+BANZAI now sets itself up on every character that has it enabled: no `/banzai apply` at login. Play BANZAI UI on some characters and Saybrr UI on others - one UI per character.
+
+### Changed
+
+**Setup at login**
+
+- The first login sets BANZAI up by itself: it makes its own EllesmereUI profile and asks once - **Reload now**. Pressing **Apply BANZAI** is no longer an install step.
+- Every later login and `/reload` keeps BANZAI on, on every character that has it enabled - no command.
+- If EllesmereUI's own first-run setup is still to come, finish it first: BANZAI sets itself up at the next login.
+- **Restore Pre-Banzai** still means off: BANZAI stays off until you apply it again. EllesmereUI profiles tied to your specialisation are left alone.
+- `/banzaie autoapply on | off` switches the automatic setup (on by default; off is the 1.1.1 way, Apply BANZAI by hand).
+- `/banzaie status` shows the automatic setup and which UI this character plays.
+
+**One UI per character**
+
+- When BANZAI UI and Saybrr UI are both enabled on a character, BANZAI asks once: **Use BANZAI on this character** or **Keep Saybrr**. It turns the other one off for that character only, then reloads.
+- `/banzaie switch` moves the character you are on to the other UI. Never in combat, and your other characters keep their own UI.
+
+### Fixed
+
+- Characters no longer lose the BANZAI look after another EllesmereUI profile became active. EllesmereUI keeps one active profile for your whole account, so Saybrr UI, another EllesmereUI-based UI or a profile change on another character left BANZAI off at every login until `/banzai apply`. BANZAI now makes its own profile active again as it loads, before EllesmereUI builds its frames - no command, no reload, one line in chat.
+
 ## 1.1.1
 
 The first public update since 1.0.1. It brings everything of 1.1.0 (below; 1.1.0 was not released on its own) and gives every specialisation its own resource-bar art.
