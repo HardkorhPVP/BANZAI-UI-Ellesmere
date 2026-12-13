@@ -13,7 +13,7 @@
 	           (Restore Pre-Banzai goes back to it), the BANZAI profile's name, the ledger of what was written.
 
 	Files: Theme (the BANZAI tokens), Intent (the choices and their limits), Media (LibSharedMedia),
-	Ellesmere (the only file that touches EllesmereUI), Preflight, Mapping (intent -> EllesmereUI settings,
+	Ellesmere (the only file that touches EllesmereUI), Forever (1.2.0: WoW Forever), Preflight, Mapping (intent -> EllesmereUI settings,
 	a pure function), Apply (Apply BANZAI / Restore Pre-Banzai), Island (BanzaiSland), Options, Commands.
 ]]
 local ADDON, ns = ...
@@ -23,7 +23,7 @@ ns.B = B
 _G.BanzaiEllesmere = B
 
 B.ADDON = ADDON
-B.VERSION = '1.1.2'
+B.VERSION = '1.2.0'
 B.PRODUCT = 'BANZAI UI - EllesmereUI edition'
 B.NAME = 'BANZAI Ellesmere'
 B.CHANNEL = string.find(B.VERSION, '-dev', 1, true) and 'PRIVATE PROOF' or (string.find(B.VERSION, '-RC', 1, true) and 'RELEASE CANDIDATE' or 'release')

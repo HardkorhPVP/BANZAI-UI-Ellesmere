@@ -132,6 +132,8 @@ function Commands.StatusLines()
 		.. ', border ' .. Theme.BORDERS[intent.panelBorder].label .. ', material ' .. Theme.MATERIALS[intent.panelBackground].label
 	for _, line in ipairs(ns.Resource.Lines()) do lines[#lines + 1] = line end
 	for _, line in ipairs(ns.Setup.Lines()) do lines[#lines + 1] = line end -- 1.1.2-dev the automatic setup, this character's UI
+	-- 1.2.0 WoW Forever: said where it is the client (feature by feature: /banzaie forever)
+	if ns.Forever.Active() then lines[#lines + 1] = 'WoW Forever: ON (said by ' .. ns.Forever.Source() .. '); what is on and off there: /banzaie forever' end
 	lines[#lines + 1] = Island.Report().text
 	for _, line in ipairs(ns.Presentation.Report()) do lines[#lines + 1] = line end
 	return lines
@@ -478,6 +480,9 @@ function Commands.Run(message)
 		Commands.Target(string.match(message or '', '^%s*%S+%s*(.-)%s*$') or '')
 	elseif word == 'meter' or word == 'meters' then
 		Commands.Meter(string.match(message or '', '^%s*%S+%s*(.-)%s*$') or '')
+	elseif word == 'forever' then
+		-- 1.2.0 WoW Forever: every feature, on or off on that client, and why
+		for _, line in ipairs(ns.Forever.Lines()) do B.Print(line) end
 	elseif word == 'conquest' then
 		Commands.Conquest(string.match(message or '', '^%s*%S+%s*(.-)%s*$') or '')
 	elseif word == 'reloadprompt' then
@@ -549,10 +554,10 @@ function Commands.Run(message)
 	elseif word == '' or word == 'options' or word == 'config' then
 		if not ns.Options.Open() then
 			for _, line in ipairs(Commands.StatusLines()) do B.Print(line) end
-			B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt | switch | autoapply')
+			B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt | switch | autoapply | forever')
 		end
 	else
-		B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt | switch | autoapply')
+		B.Print('/banzai apply | restore | remove | status | check | diag | minimap | sync | preview | fonts | afk | refresh | resource | frame | conquest | reloadprompt | switch | autoapply | forever')
 	end
 end
 

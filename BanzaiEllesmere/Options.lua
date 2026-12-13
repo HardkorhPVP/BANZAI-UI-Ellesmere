@@ -190,6 +190,11 @@ local function Home(W, parent, y)
 	local _, h
 	y = Header(W, parent, y, 'BANZAI UI')
 	y = Note(parent, y, ns.Commands.StatusLines())
+	-- (1.2.0 WoW Forever: what is on and off on this client)
+	if ns.Forever.Active() then
+		y = Header(W, parent, y, 'WOW FOREVER')
+		y = Note(parent, y, ns.Forever.Lines())
+	end
 	y = Header(W, parent, y, 'APPLY')
 	_, h = W:WideButton(parent, 'Apply BANZAI', y, function() ns.Commands.DoApply() Rebuild() end); y = y - h
 	_, h = W:WideButton(parent, 'Restore Pre-Banzai', y, function() ns.Commands.DoRestore() Rebuild() end); y = y - h
@@ -361,6 +366,7 @@ local function Panels(W, parent, y)
 	y = Pick(W, parent, y, 'panelTipAnchor', Theme.TIP_ANCHOR_ORDER, Theme.TIP_ANCHORS, nil, 'Anchor')
 	-- 1.1.0-dev10: the CONQUEST tooltip's weapon token line (the same as /banzaie conquest weapon <amount>)
 	y = Range(W, parent, y, 'conquestWeapon')
+	if ns.Forever.Absent('conquest') then y = Note(parent, y, { 'WoW Forever has no conquest currency: the CONQUEST entry and its tooltip are left out on this client; this setting is kept for Retail.' }) end
 	return y
 end
 
@@ -411,6 +417,7 @@ end
 local function ClassResource(W, parent, y)
 	y = Header(W, parent, y, 'CLASS RESOURCE BAR')
 	y = Note(parent, y, ns.Resource.Lines())
+	if ns.Forever.Active() then y = Note(parent, y, { 'WoW Forever: ' .. ns.Forever.RESOURCE_NOTE .. '.' }) end
 	y = Pick(W, parent, y, 'resourceStyle', Theme.RESOURCE_STYLE_ORDER, Theme.RESOURCE_STYLES,
 		'BANZAI custom: your class resource in BANZAI\'s own bar art - pips for a counted resource, the class art around the power bar otherwise. Normal: EllesmereUI\'s own Resource Bars, exactly as they were. A reload applies the change.')
 	y = Header(W, parent, y, 'SIZE')

@@ -5,6 +5,8 @@
 **BANZAI UI** by HARDKORH on **EllesmereUI**: neon bamboo panels around chat, meters, minimap and buffs, the
 **Shotokan Split** Player frame with resource bar art of its own for every one of the 40 specialisations, slashed
 class-colour health, a target you cannot lose, and a bottom information strip - applied in one click, undone in one click.
+For World of Warcraft **Retail** and, from 1.2.0, **WoW Forever** (one download for both); **BanzaiSland**, the
+top-centre island, comes with it.
 
 **Website:** [hardkorhpvp.cloud](https://hardkorhpvp.cloud) (BANZAI UI: [hardkorhpvp.cloud/banzai](https://hardkorhpvp.cloud/banzai/))
 · **Discord:** [discord.gg/edwwzTbWBd](https://discord.gg/edwwzTbWBd)
@@ -15,19 +17,27 @@ class-colour health, a target you cannot lose, and a bottom information strip - 
 >
 > Do not run ElvUI and EllesmereUI together, and do not install both editions for one character.
 
-## What's new in 1.1.2
+## What's new in 1.2.0
 
-No more `/banzai apply` at login, and one UI per character.
+Retail 12.1.7, EllesmereUI 10.1.3, WoW Forever, and BanzaiSland in the download.
 
-- BANZAI sets itself up on every character that has it enabled: the first login makes its own EllesmereUI profile
-  and asks once - **Reload now**; every later login and `/reload` keeps BANZAI on - no command.
-- Fixed: characters no longer lose the BANZAI look after another EllesmereUI profile became active (EllesmereUI keeps
-  one active profile for your whole account). BANZAI makes its own profile active again as it loads, before
-  EllesmereUI builds its frames - one line in chat.
-- One UI per character: BANZAI UI on some characters, Saybrr UI on others. Where both are enabled BANZAI asks once -
-  **Use BANZAI on this character** or **Keep Saybrr** - and `/banzaie switch` moves the character you are on.
-- `/banzaie autoapply on | off` switches the automatic setup (on by default); `/banzaie status` shows it and which UI
-  this character plays. **Restore Pre-Banzai** still means off until you apply BANZAI again.
+- **Retail 12.1.7** (and 12.1.5). Checked against **EllesmereUI 10.1.3**, its newest public release: every
+  EllesmereUI setting BANZAI uses is still there under the same name, so nothing in your setup changes. EllesmereUI
+  9.9.6 or newer still works.
+- **WoW Forever**: the same download runs there too, with an EllesmereUI release that supports it (10.1.3). The class
+  resource bar follows your class and the talent tree with the most points, in the art of the matching Retail
+  specialisation (Warriors and Rogues in every tree, Feral and Restoration Druids, Fire and Frost Mages, Discipline
+  and Holy Priests, Restoration Shamans); every other class and tree keeps EllesmereUI's own resource display. The info
+  bar shows your talent tree, without conquest, mastery or versatility. `/banzaie forever` lists every BANZAI feature
+  with ON or OFF on the game you are playing, and why. WoW Forever support is new and has not been tested in the live
+  game yet - tell us on [Discord](https://discord.gg/edwwzTbWBd) what you see.
+- **BanzaiSland included**: BanzaiSland 1.1.0, the top-centre island, comes in the download as a second folder,
+  `BanzaiSland`, beside `BanzaiEllesmere` - exactly its own release, on Retail and on WoW Forever. Its launcher opens
+  BANZAI's settings. If you also had the standalone BanzaiSland from CurseForge or WowUp, you can remove that entry -
+  your settings are kept.
+
+From 1.1.2: BANZAI sets itself up at login on every character that has it enabled (no `/banzai apply`), and one UI
+per character - BANZAI UI on some characters, Saybrr UI on others (`/banzaie switch`).
 
 And from 1.1.1, the biggest update yet (1.1.0 was not released on its own; all of it is in 1.1.1):
 
@@ -65,6 +75,7 @@ The full list: [CHANGELOG.md](CHANGELOG.md).
 - **BUFFS, Cast History, OBJECTIVES, Minimap** in BANZAI presentation.
 - **Bottom information strip** with real data and tooltips.
 - **Cooldown bars, the unit frame preview, the AFK screen**, the BANZAI logo, identity circles.
+- **BanzaiSland** included: the top-centre island, whose launcher opens BANZAI's settings.
 - **BANZAI settings** in EllesmereUI's left-hand menu under BANZAI: appearance, unit frames, action bars, cooldown
   bars, class resource, panels, fonts (seven display fonts inside BANZAI, or EllesmereUI's own), preview, AFK
   screen, Sync, about.
@@ -76,22 +87,26 @@ work. BANZAI changes none of its files.
 
 | Addon | |
 |---|---|
-| World of Warcraft **Retail** (Midnight, TOC 120000 - 120105) | required |
-| **EllesmereUI** (official release 9.9.6 or newer) | required |
+| World of Warcraft **Retail** (Midnight 12.1.7 / 12.1.5, TOC 120107 / 120105) or **WoW Forever** (1.60, TOC 16001; new, not yet tested in the live game) | required |
+| **EllesmereUI** (official release 9.9.6 or newer; checked against 10.1.3; on WoW Forever a release that supports it, 10.1.3) | required |
 | Details! | optional, recommended (the DAMAGE / HEALING meters) |
-| BanzaiSland | optional (the top-centre island and launcher) |
+| BanzaiSland 1.1.0 | included (the top-centre island and launcher, its own folder in the download) |
 
 ## Install
 
 1. Install EllesmereUI.
-2. Install BANZAI UI - EllesmereUI (CurseForge app, WowUp, or unzip so that the folder `BanzaiEllesmere` is in
-   `World of Warcraft\_retail_\Interface\AddOns\`).
-3. Optional: Details!, BanzaiSland.
+2. Install BANZAI UI - EllesmereUI (CurseForge app, WowUp, or unzip so that the folders `BanzaiEllesmere` and
+   `BanzaiSland` are in `World of Warcraft\_retail_\Interface\AddOns\`; on WoW Forever: that game's own
+   `Interface\AddOns` folder).
+3. Optional: Details!. BanzaiSland comes with BANZAI; if you do not want the island, switch it off in the game's
+   AddOns list.
 4. Log in. BANZAI sets itself up and asks once to reload (**Reload now**). If EllesmereUI shows its own first-run
    setup, finish that first: BANZAI sets itself up at the next login.
 5. That is all. Settings: type `/banzai` (or EllesmereUI options > BANZAI, or the BanzaiSland launcher).
 
-Upgrading from 1.1.1? Nothing to do: every choice you saved is kept, and BANZAI sets itself up at your next login.
+Upgrading from 1.1.x? Nothing to do: every choice you saved is kept, and BANZAI keeps setting itself up at login. If
+you also had the standalone BanzaiSland, you can remove that entry (your settings are kept); if BanzaiSland goes
+missing after that, update or reinstall BANZAI UI.
 From 1.0.x: pick **Shotokan Split** under Appearance > Unit frame layout (or `/banzaie frame shotokansplit`) for the
 new look.
 
@@ -137,8 +152,8 @@ The BANZAI Split and BANZAI Classic layouts (1.0 screenshots, in combat):
 ## Download
 
 The newest release is on the [Releases](https://github.com/HardkorhPVP/BANZAI-UI-Ellesmere/releases/latest) page:
-`BANZAI-UI-Ellesmere-<version>.zip`, with its SHA-256 and `release.json` beside it. WowUp can install it from this
-repository's URL. CurseForge: [BANZAI UI - EllesmereUI Edition](https://www.curseforge.com/wow/addons/banzaiui-ellesmere-edition).
+`BANZAI-UI-Ellesmere-<version>.zip` (the folders `BanzaiEllesmere` and `BanzaiSland`), with its SHA-256 and
+`release.json` beside it. WowUp can install it from this repository's URL. CurseForge: [BANZAI UI - EllesmereUI Edition](https://www.curseforge.com/wow/addons/banzaiui-ellesmere-edition).
 
 The addon's own documentation: [BanzaiEllesmere/docs/README.md](BanzaiEllesmere/docs/README.md) -
 [changes](CHANGELOG.md) - [credits and licences](CREDITS.md).

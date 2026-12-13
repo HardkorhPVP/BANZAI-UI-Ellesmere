@@ -1,5 +1,36 @@
 # BANZAI UI - EllesmereUI edition: changes
 
+## 1.2.0 - 2026-12-13
+
+BANZAI UI now runs on World of Warcraft Retail 12.1.7 and on WoW Forever, is checked against EllesmereUI 10.1.3, and BanzaiSland now comes in the same download.
+
+### Changed
+
+**Retail 12.1.7 and EllesmereUI 10.1.3**
+
+- Ready for Retail patch 12.1.7 (and 12.1.5).
+- Checked against EllesmereUI 10.1.3, its newest public release: every EllesmereUI setting BANZAI uses is still there under the same name, so nothing in your setup changes. EllesmereUI 9.9.6 or newer still works.
+
+**WoW Forever**
+
+- The same download now runs on WoW Forever too, with an EllesmereUI release that supports it (10.1.3). BANZAI knows it is on WoW Forever from EllesmereUI itself, or from the game's version.
+- The class resource bar follows your class and the talent tree with the most points, in the art of the matching Retail specialisation: Warriors (Rage) and Rogues (Combo Points) in every tree, Feral Druids (Combo Points), and Restoration Druids, Fire and Frost Mages, Discipline and Holy Priests and Restoration Shamans (Mana). Combo points count on your current target.
+- Every other class and talent tree keeps EllesmereUI's own resource display, and `/banzaie resource` says why. While BANZAI draws your resource, EllesmereUI's class power pips above the Player health bar are put away so it is never shown twice; switching BANZAI's resource bar off, or **Restore Pre-Banzai**, gives them back.
+- What the Forever game does not have is left out: the info bar shows your talent tree where Retail shows your specialisation, and has no conquest, mastery or versatility there.
+- `/banzaie forever` lists every BANZAI feature with ON or OFF on the game you are playing, and why. `/banzaie status` says when you are on WoW Forever.
+- The automatic setup at login and the one-UI-per-character question work on WoW Forever as on Retail.
+- WoW Forever support is new and has not been tested in the live game yet. Tell us on Discord what you see.
+
+**BanzaiSland included**
+
+- BanzaiSland 1.1.0, the top-centre island, now comes in the download as a second folder, `BanzaiSland`, beside `BanzaiEllesmere` - exactly its own release. It runs on Retail and on WoW Forever.
+- Its launcher opens BANZAI's settings, and `/banzaie status` says whether BanzaiSland is loaded and holds the launcher. If you do not want the island, switch BanzaiSland off in the game's AddOns list.
+- If you also had the standalone BanzaiSland from CurseForge or WowUp, you can remove that entry - your settings are kept. If BanzaiSland goes missing after that, update or reinstall BANZAI UI.
+
+**Where to find BANZAI**
+
+- Website: https://hardkorhpvp.cloud/banzai/ - Discord: https://discord.gg/edwwzTbWBd
+
 ## 1.1.2 - 2026-12-12
 
 BANZAI now sets itself up on every character that has it enabled: no `/banzai apply` at login. Play BANZAI UI on some characters and Saybrr UI on others - one UI per character.

@@ -229,7 +229,11 @@ end
 
 -- env: { weaveOK, fontOK, locale, k (BANZAI unit -> EllesmereUI unit; nil: no layout can be written),
 --        details (Details is loaded), rbCastEnabled, resourceCustom (BANZAI draws this character's class resource itself), splitHealthOnly (option C: the split Player frame is health only), cooldownBars = { [key] = index }, buffTable (the buff bar's
---        own settings table exists), borderGradient (false: this EllesmereUI draws no gradient border), partySync (the party's own section table exists), modules = { uf, rf, rb, ab, chat, dm, qt, mm, cdm = boolean } }
+--        own settings table exists), borderGradient (false: this EllesmereUI draws no gradient border), partySync (the party's own section table exists), modules = { uf, rf, rb, ab, chat, dm, qt, mm, cdm = boolean },
+--        forever (1.2.0: the client is WoW Forever - Forever.lua) }
+-- 1.2.0 WoW Forever: every key BANZAI writes exists in EllesmereUI 10.1.3 on both clients (its defaults tables are the
+-- same there; only some default VALUES differ by client). tests/ellesmere/test_eui_release.js checks the Forever
+-- mapping against the release's own defaults as well.
 function Mapping.Build(intent, env)
 	env = env or {}
 	local modules = env.modules or {}
@@ -552,6 +556,12 @@ function Mapping.Build(intent, env)
 	-- itself, EllesmereUI's own is switched off in BANZAI's profile - one setting, kept in the ledger, so
 	-- "Normal" (or a class / spec without BANZAI art, or a resource the client withholds) gives it back exactly.
 	if env.resourceCustom and modules.rb then W('rb', { 'secondary', 'enabled' }, false) end
+	-- 1.2.0 WOW FOREVER: there EllesmereUI shows the class resource on the Player unit frame itself (EllesmereUI 10.1.3
+	-- EllesmereUIUnitFrames.lua: player.showClassPowerBar defaults to true on Forever - "the client's own combo point art is
+	-- stood down there" - while Resource Bars' secondary defaults to off). While BANZAI draws this character's class
+	-- resource, that one is switched off too: one setting of the Player's, a key EllesmereUI has on both clients, kept in
+	-- the ledger like the other (Normal, a class / tree without a BANZAI bar: given back exactly). Retail: never written.
+	if env.forever and env.resourceCustom and intent.unitFrames and modules.uf then W('uf', { 'player', 'showClassPowerBar' }, false) end
 
 	if intent.groupFrames and modules.rf then
 		for _, prefix in ipairs({ '', 'party_' }) do

@@ -76,12 +76,13 @@ end
 InfoBar.ITEMS = {
 	left = {
 		{ key = 'honor', label = 'HONOR', color = { 1.00, 0.42, 0.30 }, value = function() return Currency(HONOR_ID) end, click = function() return Open('TogglePVPUI') end },
-		{ key = 'conquest', label = 'CONQUEST', color = { 1.00, 0.72, 0.22 }, value = function() return Currency(CONQUEST_ID) end, click = function() return Open('TogglePVPUI') end },
-		{ key = 'mastery', label = 'MASTERY', color = { 0.72, 0.48, 1.00 }, has = function() return GetMasteryEffect ~= nil end,
+		-- (1.2.0 WoW Forever: no conquest, mastery or versatility in that game - Forever.ABSENT: those three are left out there)
+		{ key = 'conquest', label = 'CONQUEST', color = { 1.00, 0.72, 0.22 }, has = function() return not ns.Forever.Absent('conquest') end, value = function() return Currency(CONQUEST_ID) end, click = function() return Open('TogglePVPUI') end },
+		{ key = 'mastery', label = 'MASTERY', color = { 0.72, 0.48, 1.00 }, has = function() return GetMasteryEffect ~= nil and not ns.Forever.Absent('mastery') end,
 			value = function() return Percent(GetMasteryEffect()) end, click = function() return Open('ToggleCharacter', 'PaperDollFrame') end },
 		{ key = 'haste', label = 'HASTE', color = { 0.20, 0.92, 0.85 }, has = function() return GetHaste ~= nil end,
 			value = function() return Percent(GetHaste()) end, click = function() return Open('ToggleCharacter', 'PaperDollFrame') end },
-		{ key = 'versatility', label = 'VERSATILITY', color = { 0.58, 1.00, 0.32 }, has = function() return GetCombatRatingBonus ~= nil and GetVersatilityBonus ~= nil end,
+		{ key = 'versatility', label = 'VERSATILITY', color = { 0.58, 1.00, 0.32 }, has = function() return GetCombatRatingBonus ~= nil and GetVersatilityBonus ~= nil and not ns.Forever.Absent('versatility') end,
 			value = function()
 				local id = CR_VERSATILITY_DAMAGE_DONE or 29
 				local a, b = Safe(GetCombatRatingBonus(id)), Safe(GetVersatilityBonus(id))
@@ -128,6 +129,12 @@ InfoBar.ITEMS = {
 		{ key = 'spec', label = 'SPEC', color = { 1, 1, 1 },
 			value = function(item)
 				item.dynamic = Theme.PlayerClassColor()
+				-- (1.2.0 WoW Forever: the leading talent tree - its name and icon are the game's own; none: a dash)
+				if ns.Forever.Active() then
+					local tree = ns.Forever.PlayerSpec()
+					if not tree then return '-' end
+					return (tree.icon and ('|T' .. tree.icon .. ':12:12:0:0:64:64:5:59:5:59|t ') or '') .. string.upper(tree.name)
+				end
 				local index = (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization and C_SpecializationInfo.GetSpecialization()) or (GetSpecialization and GetSpecialization()) or nil
 				if type(Safe(index)) ~= 'number' then return '-' end
 				local info = (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) or GetSpecializationInfo
@@ -333,6 +340,16 @@ InfoBar.TIPS = {
 		add('Date', date('%A, %d %B %Y'))
 	end },
 	spec = { title = 'SPECIALIZATION', hint = 'talents and specialization', lines = function(add)
+		if ns.Forever.Active() then
+			-- (1.2.0 WoW Forever: talent trees, no specialisation and no role)
+			local tree, trees = ns.Forever.TalentTree()
+			if tree then add('Talent tree', tree.name) end
+			local points = ns.Forever.PointsText(trees)
+			if points then add('Points', points) end
+			local class = UnitClass and Text((UnitClass('player')))
+			if class then add('Class', class) end
+			return
+		end
 		local index = (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization and C_SpecializationInfo.GetSpecialization()) or (GetSpecialization and GetSpecialization()) or nil
 		index = Number(index)
 		if not index then return end

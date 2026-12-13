@@ -115,6 +115,41 @@ Resource.CLASS_DEFAULT = {
 	WARLOCK = P('WARLOCK', '-', 'WARLOCK_AFFLICTION', 'shards', 'Soul Shards', 5, POWER.SOUL_SHARDS), WARRIOR = S('WARRIOR', '-', 'WARRIOR_ARMS', 'Rage'),
 }
 Resource.UNKNOWN = N('?', '-', '-', 'this class has no BANZAI bar')
+
+-- 1.2.0 WOW FOREVER (Forever.lua): the 12.1 engine with the original game's classes and content. No specialisations:
+-- talent trees, the player's tree being the one with the most committed points (a tie or no points: none). A tree is
+-- named by its POSITION in the game's own order (Druid: Balance 1, Feral Combat 2, Restoration 3, as the installed
+-- Forever client showed it to BANZAI UI for ElvUI: docs/FOREVER-PROOF-1.md). The same map as BANZAI UI for ElvUI 1.6.0
+-- (Resource.FOREVER there). A BANZAI bar only where the class and the tree leave no doubt which resource the game
+-- shows, and BANZAI has art drawn for it:
+--   WARRIOR  every tree: Rage - the tree's own Rage art (Arms, Fury, Protection)
+--   ROGUE    every tree: Combo Points, read the way EllesmereUI 10.1.3 reads them on Forever (GetComboPoints of the
+--            player on the target: EllesmereUIResourceBars.lua, onTarget) - Assassination, Combat (the Outlaw art), Subtlety
+--   DRUID    Feral Combat (2): Combo Points, the same reading; Restoration (3): its Mana art around the primary power
+--   MAGE     Fire (2), Frost (3): their Mana art around the primary power (Frost's is Retail's own fallback frame)
+--   PRIEST   Discipline (1), Holy (2): their Mana art
+--   SHAMAN   Restoration (3): its Mana art
+-- NOT MAPPED - EllesmereUI's own class resource: Arcane Mage (its art is an Arcane Charges row), Shadow Priest (Insanity
+-- art), Balance Druid (Astral Power art), Elemental / Enhancement Shaman (Maelstrom art), Paladin (Holy Power art),
+-- Warlock (Soul Shard art), Hunter (Focus art). Death Knight, Demon Hunter, Evoker and Monk are not Forever classes.
+-- No leading tree: Warrior and Rogue keep their one resource (FOREVER_CLASS); every other class EllesmereUI's own.
+-- The map's values are the Retail specialisation whose art (and Shotokan frame measure) the tree draws.
+Resource.FOREVER = {
+	WARRIOR = { [1] = 71, [2] = 72, [3] = 73 }, ROGUE = { [1] = 259, [2] = 260, [3] = 261 }, DRUID = { [2] = 103, [3] = 105 },
+	MAGE = { [2] = 63, [3] = 64 }, PRIEST = { [1] = 256, [2] = 257 }, SHAMAN = { [3] = 264 },
+}
+local function C(class, name, art) return P(class, name, art, 'combo', 'Combo Points', 5, POWER.COMBO) end
+Resource.FOREVER_RULES = {
+	[71] = S('WARRIOR', 'Arms', 'WARRIOR_ARMS', 'Rage'), [72] = S('WARRIOR', 'Fury', 'WARRIOR_FURY', 'Rage'), [73] = S('WARRIOR', 'Protection', 'WARRIOR_PROTECTION', 'Rage'),
+	[259] = C('ROGUE', 'Assassination', 'ROGUE_ASSASSINATION'), [260] = C('ROGUE', 'Combat', 'ROGUE_OUTLAW'), [261] = C('ROGUE', 'Subtlety', 'ROGUE_SUBTLETY'),
+	[103] = C('DRUID', 'Feral Combat', 'DRUID_FERAL'), [105] = S('DRUID', 'Restoration', 'DRUID_RESTORATION', 'Mana'),
+	[63] = S('MAGE', 'Fire', 'MAGE_FIRE', 'Mana'), [64] = S('MAGE', 'Frost', 'MAGE_FROST', 'Mana'),
+	[256] = S('PRIEST', 'Discipline', 'PRIEST_DISCIPLINE', 'Mana'), [257] = S('PRIEST', 'Holy', 'PRIEST_HOLY', 'Mana'),
+	[264] = S('SHAMAN', 'Restoration', 'SHAMAN_RESTORATION', 'Mana'),
+}
+Resource.FOREVER_CLASS = { WARRIOR = S('WARRIOR', '-', 'WARRIOR_ARMS', 'Rage'), ROGUE = C('ROGUE', '-', 'ROGUE_ASSASSINATION') }
+Resource.FOREVER_NO_TREE = N('?', '-', '-', 'WoW Forever: no leading talent tree yet (a tie or no points spent), and this class\'s resource depends on its tree')
+Resource.FOREVER_UNMAPPED = N('?', '-', '-', 'WoW Forever: no BANZAI bar for this class and talent tree - BANZAI has no art drawn for the resource it shows there')
 -- a class without a switch of its own (Priest: the options are those of 1.1.0-dev1) is on whenever the style is
 Resource.CLASS_LABEL = { PRIEST = 'Priest' }
 
@@ -144,8 +179,18 @@ Resource.NEUTRAL = { w = 448, h = 60, edge = 6, line = 1.5 }
 Resource.FRAME = { trough = 24, crisp = 1.5 }
 Resource.UNCLEAN = {}
 
--- the ONE rule of a class and specialisation
+local function Forever() return (ns.Forever and ns.Forever.Active()) and true or false end
+Resource.Forever = Forever
+
+-- the ONE rule of a class and specialisation. WoW Forever (1.2.0): specID is the map's value for the leading tree, false
+-- for a leading tree the map does not name, nil without a leading tree (Resource.Player).
 function Resource.Rule(class, specID)
+	if Forever() then
+		local rule = specID and Resource.FOREVER_RULES[specID]
+		if rule and rule.class == class then return rule end
+		if specID == nil and Resource.FOREVER_CLASS[class] then return Resource.FOREVER_CLASS[class] end
+		return (specID == nil) and Resource.FOREVER_NO_TREE or Resource.FOREVER_UNMAPPED
+	end
 	local rule = Resource.SPECS[specID]
 	if rule and rule.class == class then return rule end
 	return Resource.CLASS_DEFAULT[class] or Resource.UNKNOWN
@@ -159,11 +204,21 @@ function Resource.ClassKey(class)
 	return nil, Resource.CLASS_LABEL[class]
 end
 
+-- The player's class and specialisation ID. WoW Forever (1.2.0): the leading talent tree instead (Resource.tree:
+-- { index, name } or nil) and, for the specialisation, the map's value for that class and tree position, false where the
+-- map names none, nil without a leading tree. The client's selected "specialisation" there is a starter ID: never read.
 function Resource.Player()
 	local class, specID
 	if UnitClass then
 		local _, token = UnitClass('player')
 		if type(token) == 'string' and not Theme.IsSecret(token) then class = token end
+	end
+	if Forever() then
+		local tree = ns.Forever.TalentTree()
+		Resource.tree = tree and { index = tree.index, name = tree.name } or nil
+		if not (tree and type(tree.index) == 'number') then return class, nil end
+		local map = class and Resource.FOREVER[class]
+		return class, (map and map[tree.index]) or false
 	end
 	local index = GetSpecialization and GetSpecialization()
 	if type(index) == 'number' and not Theme.IsSecret(index) then
@@ -204,6 +259,19 @@ function READERS.power(rule)
 	local value = power('player', rule.power)
 	if not Usable(value) then return nil, 'no value' end
 	local max = powerMax('player', rule.power)
+	if not Plain(max) or max < 1 then max = rule.max end
+	return { value = value, max = max, per = 1 }
+end
+-- WoW Forever (1.2.0): Combo Points as EllesmereUI 10.1.3 reads them on that client - the player's points on the target
+-- (GetComboPoints), handed to the pips unread; the live maximum when the client says it plainly, else 5
+function READERS.combo(rule)
+	local points = Fn('GetComboPoints')
+	if not points then return nil, 'the client has no GetComboPoints' end
+	local value = points('player', 'target')
+	if value == nil then value = 0 end -- no target: no points
+	if not Usable(value) then return nil, 'no value' end
+	local powerMax = Fn('UnitPowerMax')
+	local max = powerMax and powerMax('player', rule.power) or nil
 	if not Plain(max) or max < 1 then max = rule.max end
 	return { value = value, max = max, per = 1 }
 end
@@ -675,6 +743,8 @@ local function Build(ctx)
 	-- 1.1.0-dev5 unit events for the Player only: dev4 was woken for every unit's power and auras (in a city,
 	-- hundreds of UNIT_AURA a second) only to look at the unit and return
 	B.RegisterUnitEvents(events, { 'UNIT_POWER_FREQUENT', 'UNIT_MAXPOWER', 'UNIT_DISPLAYPOWER', 'UNIT_AURA', 'PLAYER_SPECIALIZATION_CHANGED' }, 'player')
+	-- (1.2.0 WoW Forever: combo points belong to the target - a new target changes them without a power event)
+	if Forever() then pcall(events.RegisterEvent, events, 'PLAYER_TARGET_CHANGED') end
 	events:SetScript('OnEvent', function(_, event, unit) Resource.OnEvent(event, unit) end)
 	Resource.events = events
 end
@@ -1275,6 +1345,11 @@ function Resource.OnEvent(event, unit)
 		if Resource.active then Resource.Visibility() end
 		return
 	end
+	if event == 'PLAYER_TARGET_CHANGED' then
+		-- (1.2.0 WoW Forever: the combo points on the new target)
+		if Resource.active and Resource.rule and Resource.rule.source == 'combo' then Resource.Update() end
+		return
+	end
 	if event == 'PLAYER_SPECIALIZATION_CHANGED' or event == 'TRAIT_CONFIG_UPDATED' then
 		if event == 'PLAYER_SPECIALIZATION_CHANGED' and unit ~= nil and unit ~= 'player' then return end
 		if not ns.Presentation.enabled then return end
@@ -1339,6 +1414,19 @@ function Resource.ResetPosition()
 	return B.AfterCombat('resource:place', Resource.Place)
 end
 
+-- 1.2.0 WoW Forever: the class, its leading talent tree and what the map makes of them (/banzaie resource, /banzaie
+-- forever, the CLASS RESOURCE page); nil on Retail
+function Resource.ForeverLine()
+	if not Forever() then return nil end
+	local class, specID = Resource.Player()
+	local tree = Resource.tree
+	local rule = Resource.Rule(class, specID)
+	local _, label = Resource.ClassKey(class)
+	local where = tostring(label or class or '?') .. ', ' .. (tree and ('talent tree ' .. tree.index .. ' "' .. tostring(tree.name) .. '"') or 'no leading talent tree')
+	if rule.treatment == NORMAL then return 'WoW Forever: ' .. where .. ' - EllesmereUI\'s own class resource (' .. tostring(rule.why) .. ')' end
+	return 'WoW Forever: ' .. where .. ' - ' .. rule.resource .. ' in the ' .. ((rule.name == '-') and 'class' or rule.name) .. ' art'
+end
+
 -- what is shown and why (/banzaie resource, /banzaie status)
 function Resource.Lines()
 	local intent = ns.Intent.Get()
@@ -1347,6 +1435,8 @@ function Resource.Lines()
 	local lines = {}
 	lines[#lines + 1] = 'Class resource bar: ' .. Theme.RESOURCE_STYLES[intent.resourceStyle].label .. ', scale ' .. math.floor(Resource.ClampScale(intent.resourceScale) * 100 + 0.5) .. ' %'
 		.. (intent.resourceCombatOnly and ', hidden out of combat' or '')
+	local forever = Resource.ForeverLine()
+	if forever then lines[#lines + 1] = '  ' .. forever end
 	if state.mode == 'CUSTOM' then
 		lines[#lines + 1] = '  ' .. tostring(label or state.class) .. ' ' .. state.rule.name .. ': ' .. state.rule.resource .. ' - ' .. ((state.rule.treatment == SKIN) and 'the spec\'s art around the bar' or 'pips')
 		if state.fell then lines[#lines + 1] = '  the fallback: the client withholds ' .. tostring(Resource.Rule(state.class, state.specID).resource) .. ' (' .. tostring(state.fell) .. ')' end

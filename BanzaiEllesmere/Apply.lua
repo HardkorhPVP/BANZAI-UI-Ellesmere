@@ -69,6 +69,7 @@ function Apply.Env()
 		-- 1.1.0-dev3 option C: BANZAI's bar owns the Player's power, the BANZAI SPLIT Player frame is health only
 		splitHealthOnly = (ns.Resource ~= nil and ns.Resource.SplitHealthOnly()) and true or false,
 		shotokan = (ns.Shotokan ~= nil and ns.Shotokan.Active()) and ns.Shotokan.Geometry() or nil, -- 1.1.0-dev4: the Shotokan block's geometry
+		forever = (ns.Forever ~= nil and ns.Forever.Active()) and true or false, -- 1.2.0: WoW Forever (EllesmereUI's own answer)
 	}
 end
 

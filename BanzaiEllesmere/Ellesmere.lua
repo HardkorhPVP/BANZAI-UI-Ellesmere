@@ -33,6 +33,10 @@ E.FOLDERS = {
 	np = 'EllesmereUINameplates', -- 1.1.0-dev11: the target's scale, the other plates' opacity, the health bar's height
 }
 E.TESTED = { version = '9.9.6', major = 9, commit = '2830965a2f6bc81517df37aac27f6fb4860b88be' }
+-- 1.2.0 the official releases the same contract was run against as well (tests/ellesmere/test_eui_release.js: every
+-- setting BANZAI writes, every function it calls, the frames it stands around): 10.0.9 (BANZAI 1.1.2) and 10.1.3 (the
+-- release on the Retail client at 1.2.0, which lists Interface 120107 and WoW Forever's 16001)
+E.CHECKED = { '10.0.9', '10.1.3' }
 -- the functions Apply BANZAI / Restore Pre-Banzai cannot work without
 E.REQUIRED_FUNCTIONS = { 'GetActiveProfileName', 'GetProfileList', 'SaveCurrentAsProfile', 'SwitchProfile', 'GetFontsDB', 'InvalidateFontCache' }
 E.OPTIONAL_FUNCTIONS = { 'DeleteProfile', 'RegisterPlugin', 'OpenPlugin', 'GetFontPath', 'RegisterUnlockElements', 'MakeUnlockElement', 'GetMaelstromWeapon', 'RegisterUnlockModeListener' }
@@ -67,6 +71,15 @@ function E.Version()
 	if not meta then return nil end
 	local ok, version = pcall(meta, E.FOLDERS.core, 'Version')
 	return (ok and type(version) == 'string' and version ~= '') and version or nil
+end
+
+-- 1.2.0 WoW Forever as EllesmereUI itself decides it (EllesmereUI_ClientGate.lua -> EllesmereUI.IS_FOREVER, a public
+-- field of EllesmereUI_Lite.lua): true or false; nil when there is no EllesmereUI or it does not say (older than its
+-- Forever support) - Forever.lua then asks the client
+function E.ForeverFlag()
+	local eui = E.Global()
+	if not eui or type(eui.IS_FOREVER) ~= 'boolean' then return nil end
+	return eui.IS_FOREVER
 end
 
 function E.MajorVersion()

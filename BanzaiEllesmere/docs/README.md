@@ -2,14 +2,15 @@
 
 BANZAI UI by HARDKORH on EllesmereUI: the BANZAI composition, bamboo chassis, BANZAI Weave health bars,
 identity art, class resource bar art for every specialisation, a target marker on the nameplates and the bottom
-information strip, drawn over and around EllesmereUI's own frames. For World of Warcraft Retail.
+information strip, drawn over and around EllesmereUI's own frames. For World of Warcraft Retail and, from 1.2.0,
+WoW Forever (one download for both). BanzaiSland, the top-centre island, comes with it.
 
 BANZAI UI comes in two framework editions. **Choose one.**
 
 | Edition | Framework | Addon folders |
 |---|---|---|
 | BANZAI UI - ElvUI | ElvUI | `BushidoPrivateCompat`, `BushidoPrivateRestore` |
-| **BANZAI UI - EllesmereUI** (this one) | EllesmereUI | `BanzaiEllesmere` |
+| **BANZAI UI - EllesmereUI** (this one) | EllesmereUI | `BanzaiEllesmere` (and the included `BanzaiSland`) |
 
 Do not run ElvUI and EllesmereUI together, and do not enable both BANZAI editions on one character.
 
@@ -17,9 +18,9 @@ Do not run ElvUI and EllesmereUI together, and do not enable both BANZAI edition
 
 | Addon | | Notes |
 |---|---|---|
-| **EllesmereUI** | required | The framework: the official release **9.9.6 or newer**. Not included. BANZAI changes none of its files. |
+| **EllesmereUI** | required | The framework: the official release **9.9.6 or newer** (checked against 10.1.3). On WoW Forever: a release that supports it (10.1.3). Not included. BANZAI changes none of its files. |
 | Details! | optional, recommended | The DAMAGE / HEALING meters. Without it, EllesmereUI's own meter stands in the DAMAGE frame. |
-| BanzaiSland | optional, recommended | The top-centre island; its launcher opens BANZAI's settings. |
+| BanzaiSland | included (1.2.0) | BanzaiSland 1.1.0, the top-centre island, in its own folder in the download, exactly its own release; its launcher opens BANZAI's settings. Switch it off in the AddOns list if you do not want the island. |
 
 No custom or unreleased EllesmereUI build is needed. Where EllesmereUI has a gradient border of its own on Player, Target and Focus (builds newer than 9.9.6), BANZAI uses it; on 9.9.6 BANZAI draws the same lime-to-purple border itself.
 
@@ -29,9 +30,10 @@ MinimapButtonButton are **not** used by this edition.
 ## Install
 
 1. Install EllesmereUI.
-2. Install BANZAI UI - EllesmereUI edition: the folder `BanzaiEllesmere` goes into
-   `World of Warcraft\_retail_\Interface\AddOns\`.
-3. Optional: install BanzaiSland.
+2. Install BANZAI UI - EllesmereUI edition: the folders `BanzaiEllesmere` and `BanzaiSland` go into
+   `World of Warcraft\_retail_\Interface\AddOns\` (on WoW Forever: that game's own `Interface\AddOns` folder).
+3. BanzaiSland comes with it (from 1.2.0). If you also had the standalone BanzaiSland from CurseForge or WowUp, you
+   can remove that entry - your settings are kept. If BanzaiSland goes missing after that, update or reinstall BANZAI UI.
 4. Optional: install Details!.
 5. Log in. BANZAI sets itself up: it makes its own EllesmereUI profile and asks once to reload
    (**Reload now**). If EllesmereUI shows its own first-run setup, finish that first: BANZAI sets itself up at the
@@ -46,6 +48,24 @@ made a different profile active, BANZAI makes its own profile the active one aga
 builds its frames, and says so in one chat line. Not after **Restore Pre-Banzai** (BANZAI stays off until you apply
 it again), and not when EllesmereUI ties a profile to your specialisation (BANZAI says how to change that). Turn this
 off with `/banzaie autoapply off`.
+
+## WoW Forever (from 1.2.0)
+
+The same download runs on WoW Forever, with an EllesmereUI release that supports it (10.1.3). BANZAI knows it is on
+WoW Forever from EllesmereUI itself, or from the game's version. There:
+
+- the class resource bar follows your class and the talent tree with the most points, in the art of the matching
+  Retail specialisation: Warriors and Rogues in every tree, Feral and Restoration Druids, Fire and Frost Mages,
+  Discipline and Holy Priests, Restoration Shamans. Combo points count on your target. Every other class and tree
+  keeps EllesmereUI's own resource display (`/banzaie resource` says why). While BANZAI draws your resource,
+  EllesmereUI's class power pips above the Player health bar are put away, so it is never shown twice;
+- what the Forever game does not have is left out: the info bar shows your talent tree where Retail shows your
+  specialisation, and has no conquest, mastery or versatility;
+- the automatic setup at login and the one-UI-per-character question work as on Retail;
+- `/banzaie forever` lists every BANZAI feature with ON or OFF on the game you are playing, and why.
+
+WoW Forever support is new and has not been tested in the live game yet: tell us on Discord
+(https://discord.gg/edwwzTbWBd) what you see.
 
 ## One UI per character (BANZAI and Saybrr)
 
@@ -129,5 +149,8 @@ default -, the slashes with a clean resource bar, or clean), and the class frame
 `/banzai conquest weapon <amount>` shows weapon token progress on the CONQUEST tooltip.
 `/banzai switch` moves this character between BANZAI UI and Saybrr UI (this character only, out of combat).
 `/banzai autoapply on|off` switches the automatic setup at login (on by default).
+`/banzai forever` lists every BANZAI feature with ON or OFF on WoW Forever, and why (on Retail: what changes there).
+
+Website: https://hardkorhpvp.cloud/banzai/ - Discord: https://discord.gg/edwwzTbWBd
 
 Credits and licences: [CREDITS.md](CREDITS.md). Changes: [CHANGELOG.md](CHANGELOG.md).

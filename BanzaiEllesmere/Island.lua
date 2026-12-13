@@ -37,17 +37,43 @@ function Island.Version()
 	return (ok and type(version) == 'string' and version ~= '') and version or nil
 end
 
+-- 1.2.0 BanzaiSland ships in the same download (Darren's decision D-A of 2026-12-12: its own folder, byte for byte its
+-- release tree's bundle copy, 1.1.0). What BANZAI reads of it is its public API only (BanzaiSlandAPI: GetAddonVersion,
+-- HostsBanzaiLauncher - the launcher hand-off, Branding.Hosted); nothing of it is written.
+Island.BUNDLED = '1.1.0'
+function Island.API()
+	local api = _G.BanzaiSlandAPI
+	return (type(api) == 'table') and api or nil
+end
+-- the version BanzaiSland's own API says (nil: it says none)
+function Island.APIVersion()
+	local api = Island.API()
+	if not (api and type(api.GetAddonVersion) == 'function') then return nil end
+	local ok, version = pcall(api.GetAddonVersion)
+	return (ok and type(version) == 'string' and version ~= '') and version or nil
+end
+-- true / false as BanzaiSland says; nil when it cannot say
+function Island.HostsLauncher()
+	local api = Island.API()
+	if not (api and type(api.HostsBanzaiLauncher) == 'function') then return nil end
+	local ok, hosted = pcall(api.HostsBanzaiLauncher)
+	if not ok then return nil end
+	return hosted == true
+end
+
 -- one line for the status page
 function Island.Report()
 	if not Island.Loaded() then
-		return { loaded = false, text = 'BanzaiSland is not loaded (optional)' }
+		return { loaded = false, text = 'BanzaiSland ' .. Island.BUNDLED .. ' comes with BANZAI UI but is not loaded (switch it on in the AddOns list to have the island)' }
 	end
 	local notes = {}
 	-- EllesmereUI's Minimap module gathers addon minimap buttons into its flyout: said, not changed
 	if E.AddOnLoaded('EllesmereUIMinimap') then
 		notes[#notes + 1] = 'EllesmereUI Minimap keeps addon minimap buttons in its flyout'
 	end
-	local text = 'BanzaiSland ' .. (Island.Version() or '') .. ' is loaded: its launcher, settings, fonts and materials are its own'
+	local hosts = Island.HostsLauncher()
+	if hosts == true then notes[#notes + 1] = 'it hosts the BANZAI launcher (its BANZAI half opens these settings)' elseif hosts == false then notes[#notes + 1] = 'it does not host the BANZAI launcher' end
+	local text = 'BanzaiSland ' .. (Island.Version() or Island.APIVersion() or '') .. ' is loaded: its launcher, settings, fonts and materials are its own'
 	if #notes > 0 then text = text .. ' (' .. table.concat(notes, '; ') .. ')' end
 	return { loaded = true, version = Island.Version(), text = text }
 end

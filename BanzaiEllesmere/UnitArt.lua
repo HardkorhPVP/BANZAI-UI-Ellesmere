@@ -402,6 +402,11 @@ end
 
 -- the player's specialisation ("AFFLICTION"); nil when the client does not say
 function UnitArt.PlayerSpec()
+	-- (1.2.0 WoW Forever: the leading talent tree, never the client's starter "specialisation")
+	if ns.Forever.Active() then
+		local tree = ns.Forever.PlayerSpec()
+		return tree and string.upper(tree.name) or nil
+	end
 	local index = (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization and C_SpecializationInfo.GetSpecialization()) or (GetSpecialization and GetSpecialization()) or nil
 	if type(index) ~= 'number' or Theme.IsSecret(index) then return nil end
 	local info = (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) or GetSpecializationInfo
